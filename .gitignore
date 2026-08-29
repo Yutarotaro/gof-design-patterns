@@ -1,0 +1,11 @@
+# コンパイル済みバイナリ
+samples/cpp/bin/
+*.o
+*.dSYM/
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store

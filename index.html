@@ -1,0 +1,2520 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="GoF のデザインパターン23個を「困りごと」から引ける読み物。Python と C++ の動くサンプル、落とし穴、紛らわしいパターンの見分け表つき。">
+<meta name="color-scheme" content="light dark">
+<title>GoFの23パターン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --ground:#EFF1F0; --surface:#FFFFFF; --sunk:#E4E8E6;
+  --ink:#16191B; --ink-2:#39413F; --muted:#5E666A; --rule:#D3D9D7;
+  --create:#A6472B; --struct:#17706B; --behav:#7C3A63;
+  --code-bg:#14181A; --code-fg:#D7DEDD; --code-rule:#262E31;
+  --c-kw:#E6A06B; --c-str:#8FCBA6; --c-com:#6C7A7E; --c-num:#9FB6E0; --c-fn:#7FC7C0;
+  --shadow:0 1px 2px rgba(16,24,26,.06), 0 8px 28px -18px rgba(16,24,26,.35);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#101315; --surface:#171B1D; --sunk:#1C2123;
+    --ink:#E6EAE9; --ink-2:#C3CBC9; --muted:#949C9E; --rule:#2A3134;
+    --create:#E09070; --struct:#63C0B5; --behav:#D68CBA;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -20px rgba(0,0,0,.8);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#101315; --surface:#171B1D; --sunk:#1C2123;
+  --ink:#E6EAE9; --ink-2:#C3CBC9; --muted:#949C9E; --rule:#2A3134;
+  --create:#E09070; --struct:#63C0B5; --behav:#D68CBA;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 30px -20px rgba(0,0,0,.8);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--ground); color:var(--ink);
+  font-family:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  font-size:16.5px; line-height:1.95; letter-spacing:.01em;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4{font-family:"Shippori Mincho B1","Hiragino Mincho ProN",serif;font-weight:800;line-height:1.35;text-wrap:balance;margin:0}
+a{color:inherit}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+:focus-visible{outline:2px solid var(--cat,var(--struct));outline-offset:3px;border-radius:2px}
+
+/* ---------- hero ---------- */
+.hero{
+  border-bottom:1px solid var(--rule);
+  padding:clamp(3.5rem,9vw,7rem) clamp(1.1rem,5vw,3rem) clamp(2.5rem,5vw,4rem);
+  background:
+    linear-gradient(var(--ground),var(--ground)) padding-box;
+  position:relative; overflow:hidden;
+}
+.hero-inner{max-width:1180px;margin:0 auto;display:grid;gap:1.6rem;position:relative;z-index:1}
+.hero .kicker{
+  font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.26em;
+  text-transform:uppercase;color:var(--muted);
+}
+.hero h1{font-size:clamp(2.6rem,8vw,5.2rem);letter-spacing:.02em;line-height:1.1}
+.hero h1 .sub{display:block;font-size:clamp(.95rem,2.4vw,1.35rem);font-weight:600;letter-spacing:.14em;color:var(--muted);margin-top:1rem}
+.lede{max-width:38em;color:var(--ink-2);font-size:1.02rem}
+.hero-rule{display:flex;gap:0;height:4px;max-width:1180px;margin:2.2rem auto 0}
+.hero-rule i{flex:1;display:block}
+.hero-rule i:nth-child(1){background:var(--create);flex:5}
+.hero-rule i:nth-child(2){background:var(--struct);flex:7}
+.hero-rule i:nth-child(3){background:var(--behav);flex:11}
+
+/* ---------- shell ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(1.1rem,5vw,3rem) 7rem;
+  display:grid;grid-template-columns:1fr;gap:2.5rem}
+@media(min-width:1000px){
+  .wrap{grid-template-columns:210px minmax(0,1fr);gap:4.5rem}
+}
+
+/* ---------- nav ---------- */
+nav.toc{padding-top:3rem}
+@media(min-width:1000px){
+  nav.toc{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;
+    padding-bottom:3rem;scrollbar-width:thin}
+}
+.toc h4{font-family:"IBM Plex Mono",monospace;font-size:.68rem;font-weight:600;
+  letter-spacing:.2em;text-transform:uppercase;color:var(--cat,var(--muted));margin:1.6rem 0 .5rem}
+.toc h4:first-child{margin-top:0}
+.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.1rem .8rem}
+@media(min-width:1000px){.toc ol{display:block}}
+.toc a{display:block;text-decoration:none;color:var(--muted);font-size:.84rem;line-height:1.7;
+  padding:1px 0;transition:color .15s}
+.toc a:hover{color:var(--ink)}
+.toc a.on{color:var(--ink);font-weight:700}
+.toc a.on::before{content:"";display:inline-block;width:.5em;height:1px;background:var(--cat);
+  vertical-align:middle;margin-right:.4em}
+.toc-create{--cat:var(--create)} .toc-struct{--cat:var(--struct)} .toc-behav{--cat:var(--behav)}
+
+/* ---------- prose ---------- */
+main{padding-top:3rem;min-width:0}
+.prose{max-width:38em}
+.prose p{margin:0 0 1.15em}
+.prose h2{font-size:clamp(1.5rem,3.4vw,2rem);margin:0 0 .9rem}
+section.chapter{margin-bottom:4.5rem}
+section.chapter > .prose{margin-bottom:2.5rem}
+.note{border-left:2px solid var(--rule);padding:.2rem 0 .2rem 1.2rem;color:var(--ink-2);
+  font-size:.95rem;margin:1.6rem 0}
+
+/* category chapter heads */
+.chap-head{display:grid;gap:.7rem;margin:0 0 2rem;padding-top:1.5rem;border-top:1px solid var(--rule)}
+.chap-head .tag{font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.24em;
+  text-transform:uppercase;color:var(--cat)}
+.chap-head h2{font-size:clamp(1.7rem,4.5vw,2.4rem)}
+.chap-head h2 em{font-style:normal;color:var(--cat)}
+.chap-head p{max-width:38em;color:var(--ink-2);margin:0;font-size:.98rem}
+
+/* ---------- pattern ---------- */
+.pattern{--cat:var(--struct);border-top:1px solid var(--rule);padding:2.4rem 0 2.8rem;scroll-margin-top:1.5rem}
+.c-create{--cat:var(--create)} .c-struct{--cat:var(--struct)} .c-behav{--cat:var(--behav)}
+.p-head{display:grid;gap:.55rem;margin-bottom:1.4rem}
+.p-head .num{font-family:"IBM Plex Mono",monospace;font-size:.7rem;letter-spacing:.18em;color:var(--cat)}
+.p-head h3{font-size:clamp(1.35rem,3.2vw,1.75rem);letter-spacing:.01em}
+.p-head h3 .ja{font-size:.72em;font-weight:600;color:var(--muted);margin-left:.7em;letter-spacing:.06em}
+.intent{margin:0;font-size:1.02rem;color:var(--ink);max-width:38em;
+  border-left:3px solid var(--cat);padding-left:1rem}
+.pattern .prose{max-width:38em}
+.when{margin:0 0 1.4rem;padding:0;list-style:none;display:grid;gap:.45rem;max-width:38em}
+.when li{position:relative;padding-left:1.35rem;font-size:.95rem;color:var(--ink-2)}
+.when li::before{content:"";position:absolute;left:0;top:.85em;width:.7rem;height:1px;background:var(--cat)}
+.pitfall{margin:1.5rem 0 0;padding:1rem 1.2rem;background:var(--surface);border:1px solid var(--rule);
+  border-radius:3px;font-size:.92rem;color:var(--ink-2);box-shadow:var(--shadow);max-width:40em}
+.pitfall b{color:var(--cat);font-weight:700;letter-spacing:.04em;margin-right:.6em;
+  font-family:"IBM Plex Mono",monospace;font-size:.78rem;text-transform:uppercase}
+
+/* ---------- code ---------- */
+.code{background:var(--code-bg);border-radius:4px;overflow:hidden;margin:1.5rem 0 0;
+  border:1px solid var(--code-rule)}
+.code > .bar{display:flex;align-items:center;justify-content:space-between;
+  padding:.5rem .9rem;border-bottom:1px solid var(--code-rule);
+  font-family:"IBM Plex Mono",monospace;font-size:.68rem;letter-spacing:.16em;
+  text-transform:uppercase;color:#7E8B8E}
+.code > .bar .lang{color:var(--cat)}
+.code pre{margin:0;overflow-x:auto;padding:1.05rem 1.1rem;font-size:.815rem;line-height:1.75;
+  color:var(--code-fg);tab-size:4}
+.tok-kw{color:var(--c-kw)} .tok-str{color:var(--c-str)} .tok-com{color:var(--c-com);font-style:italic}
+.tok-num{color:var(--c-num)} .tok-fn{color:var(--c-fn)}
+body:not([data-lang="cpp"]) .code.cpp{display:none}
+body[data-lang="cpp"] .code.py{display:none}
+
+/* ---------- switch ---------- */
+.switch{position:sticky;top:0;z-index:20;margin:0 0 2.5rem;padding:.75rem 0;
+  background:color-mix(in srgb,var(--ground) 88%,transparent);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:.9rem;flex-wrap:wrap}
+.switch .label{font-family:"IBM Plex Mono",monospace;font-size:.68rem;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:3px;overflow:hidden;background:var(--surface)}
+.seg button{appearance:none;border:0;background:transparent;cursor:pointer;color:var(--muted);
+  font-family:"IBM Plex Mono",monospace;font-size:.76rem;letter-spacing:.1em;padding:.35rem .95rem;
+  transition:background .15s,color .15s}
+.seg button + button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+
+/* ---------- closing ---------- */
+.closing{border-top:1px solid var(--rule);padding-top:2.5rem}
+table.map{width:100%;border-collapse:collapse;font-size:.92rem;margin:1.5rem 0}
+table.map th,table.map td{text-align:left;padding:.6rem .8rem;border-bottom:1px solid var(--rule);vertical-align:top}
+table.map th{font-family:"IBM Plex Mono",monospace;font-size:.68rem;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--muted);font-weight:600}
+table.map td:first-child{white-space:nowrap;font-weight:700}
+.scroller{overflow-x:auto}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <p class="kicker">Gang of Four &middot; 1994 &mdash; Reading Notes</p>
+    <h1>23のパターン<span class="sub">デザインパターンを、クラス図ではなく「困りごと」から読む</span></h1>
+    <p class="lede">
+      GoF のデザインパターンは、オブジェクト指向で同じ設計を何度も書き直した人たちが残した語彙集です。
+      暗記するものではなく、「この困り方は前にも見た」と気づくための索引として使うのが正しい読み方です。
+      各パターンは <b>意図</b> → <b>こう困っているときに</b> → <b>最小のコード</b> → <b>落とし穴</b> の順で並べました。
+      サンプルは Python と C++ の両方、上のトグルで切り替わります。
+    </p>
+  </div>
+</header>
+<div class="hero-rule"><i></i><i></i><i></i></div>
+
+<div class="wrap">
+<nav class="toc" aria-label="目次">
+  <div class="toc-create">
+    <h4>生成 &middot; Creational</h4>
+    <ol>
+      <li><a href="#abstract-factory">Abstract Factory</a></li>
+      <li><a href="#builder">Builder</a></li>
+      <li><a href="#factory-method">Factory Method</a></li>
+      <li><a href="#prototype">Prototype</a></li>
+      <li><a href="#singleton">Singleton</a></li>
+    </ol>
+  </div>
+  <div class="toc-struct">
+    <h4>構造 &middot; Structural</h4>
+    <ol>
+      <li><a href="#adapter">Adapter</a></li>
+      <li><a href="#bridge">Bridge</a></li>
+      <li><a href="#composite">Composite</a></li>
+      <li><a href="#decorator">Decorator</a></li>
+      <li><a href="#facade">Facade</a></li>
+      <li><a href="#flyweight">Flyweight</a></li>
+      <li><a href="#proxy">Proxy</a></li>
+    </ol>
+  </div>
+  <div class="toc-behav">
+    <h4>振る舞い &middot; Behavioral</h4>
+    <ol>
+      <li><a href="#chain">Chain of Responsibility</a></li>
+      <li><a href="#command">Command</a></li>
+      <li><a href="#interpreter">Interpreter</a></li>
+      <li><a href="#iterator">Iterator</a></li>
+      <li><a href="#mediator">Mediator</a></li>
+      <li><a href="#memento">Memento</a></li>
+      <li><a href="#observer">Observer</a></li>
+      <li><a href="#state">State</a></li>
+      <li><a href="#strategy">Strategy</a></li>
+      <li><a href="#template-method">Template Method</a></li>
+      <li><a href="#visitor">Visitor</a></li>
+    </ol>
+  </div>
+</nav>
+
+<main>
+  <div class="switch">
+    <span class="label">サンプル言語</span>
+    <div class="seg" role="group" aria-label="サンプル言語の切り替え">
+      <button type="button" data-set="py" aria-pressed="true">Python</button>
+      <button type="button" data-set="cpp" aria-pressed="false">C++</button>
+    </div>
+  </div>
+
+  <section class="chapter" id="intro">
+    <div class="prose">
+      <h2>先に、読み方の話</h2>
+      <p>
+        パターンの本を読んでつまずくのはたいてい、クラス図から入るからです。図は「解いたあとの形」であって、
+        「なぜその形になったのか」は書いてありません。実際に効くのは逆順で、
+        <b>何が変わりやすくて、何を固定したいのか</b>を先に言葉にすると、対応するパターンはだいたい一つか二つに絞れます。
+      </p>
+      <p>
+        GoF の23個は、その「変わりやすさ」の置き場所で三つに分かれています。
+        <b>生成</b>は「どのクラスを new するか」が変わるとき。
+        <b>構造</b>は「オブジェクトをどう繋いで一つに見せるか」が変わるとき。
+        <b>振る舞い</b>は「処理の流れと責務の配り方」が変わるとき。
+        迷ったら、まずこの三択のどこで困っているかを決めてください。
+      </p>
+      <p class="note">
+        サンプルは意図が見える最小限にしてあります。C++ 側は所有権を <code>unique_ptr</code> / <code>shared_ptr</code> で明示し、
+        Python 側は <code>abc</code> や <code>dataclass</code> など標準ライブラリの範囲だけで書いています。
+        末尾に「現代の言語では書かなくてよくなったパターン」の話も置きました。
+      </p>
+    </div>
+  </section>
+
+  <section class="chapter c-create">
+    <div class="chap-head">
+      <span class="tag">Creational &middot; 5 patterns</span>
+      <h2><em>生成</em>に関するパターン</h2>
+      <p>
+        <code>new</code> や具象クラス名をコードに直接書いた瞬間、その行は特定の実装に固定されます。
+        生成パターンは全部、その一行をどこか別の場所へ追い出すための工夫です。
+        追い出し先が「別のクラス」なら Factory Method、「別のオブジェクト」なら Abstract Factory、
+        「手順」なら Builder、「既存のインスタンス」なら Prototype。
+      </p>
+    </div>
+
+    <article class="pattern c-create" id="abstract-factory">
+      <div class="p-head">
+        <span class="num">Creational / 01</span>
+        <h3>Abstract Factory<span class="ja">抽象ファクトリ</span></h3>
+      </div>
+      <p class="intent">互いに関係のある一族のオブジェクトを、具象クラス名を書かずにまとめて作る。</p>
+      <div class="prose">
+        <p>
+          ポイントは「一族」です。ボタンだけ Mac 風、チェックボックスだけ Windows 風、という取り違えを
+          型のレベルで起きなくするのがこのパターンの仕事で、単に生成を隠すこと自体が目的ではありません。
+        </p>
+        <ul class="when">
+          <li>組み合わせてはいけない実装の組が存在する（OS別、DB別、環境別）</li>
+          <li>製品の「種類」は増えないが、「一族」は今後増えそう</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>abstract_factory.py</span></div><pre><code>from abc import ABC, abstractmethod
+
+class Button(ABC):
+    @abstractmethod
+    def render(self) -&gt; str: ...
+
+class Checkbox(ABC):
+    @abstractmethod
+    def render(self) -&gt; str: ...
+
+class MacButton(Button):
+    def render(self): return "( OK )"
+
+class MacCheckbox(Checkbox):
+    def render(self): return "[x]"
+
+class WinButton(Button):
+    def render(self): return "[ OK ]"
+
+class WinCheckbox(Checkbox):
+    def render(self): return "(v)"
+
+class GuiFactory(ABC):            # 一族まるごとを作る役
+    @abstractmethod
+    def button(self) -&gt; Button: ...
+    @abstractmethod
+    def checkbox(self) -&gt; Checkbox: ...
+
+class MacFactory(GuiFactory):
+    def button(self): return MacButton()
+    def checkbox(self): return MacCheckbox()
+
+class WinFactory(GuiFactory):
+    def button(self): return WinButton()
+    def checkbox(self): return WinCheckbox()
+
+def build_form(f: GuiFactory) -&gt; str:
+    # 具象クラス名がこの関数に一切出てこないのが本質
+    return f"{f.button().render()} {f.checkbox().render()}"
+
+print(build_form(MacFactory()))   # ( OK ) [x]
+print(build_form(WinFactory()))   # [ OK ] (v)</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>abstract_factory.cpp</span></div><pre><code>#include &lt;memory&gt;
+#include &lt;string&gt;
+#include &lt;iostream&gt;
+
+struct Button   { virtual ~Button() = default;   virtual std::string render() const = 0; };
+struct Checkbox { virtual ~Checkbox() = default; virtual std::string render() const = 0; };
+
+struct MacButton   : Button   { std::string render() const override { return "( OK )"; } };
+struct MacCheckbox : Checkbox { std::string render() const override { return "[x]";    } };
+struct WinButton   : Button   { std::string render() const override { return "[ OK ]"; } };
+struct WinCheckbox : Checkbox { std::string render() const override { return "(v)";    } };
+
+struct GuiFactory {                       // 一族まるごとを作る役
+    virtual ~GuiFactory() = default;
+    virtual std::unique_ptr&lt;Button&gt;   button()   const = 0;
+    virtual std::unique_ptr&lt;Checkbox&gt; checkbox() const = 0;
+};
+
+struct MacFactory : GuiFactory {
+    std::unique_ptr&lt;Button&gt;   button()   const override { return std::make_unique&lt;MacButton&gt;(); }
+    std::unique_ptr&lt;Checkbox&gt; checkbox() const override { return std::make_unique&lt;MacCheckbox&gt;(); }
+};
+
+struct WinFactory : GuiFactory {
+    std::unique_ptr&lt;Button&gt;   button()   const override { return std::make_unique&lt;WinButton&gt;(); }
+    std::unique_ptr&lt;Checkbox&gt; checkbox() const override { return std::make_unique&lt;WinCheckbox&gt;(); }
+};
+
+std::string buildForm(const GuiFactory&amp; f) {
+    return f.button()-&gt;render() + " " + f.checkbox()-&gt;render();
+}
+
+int main() {
+    std::cout &lt;&lt; buildForm(MacFactory()) &lt;&lt; "\n";   // ( OK ) [x]
+    std::cout &lt;&lt; buildForm(WinFactory()) &lt;&lt; "\n";   // [ OK ] (v)
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>製品の種類を一つ足すたび、全ファクトリに手を入れることになります。「一族が増える」のには強く「製品が増える」のには弱い、という非対称を承知の上で選んでください。</p>
+    </article>
+
+    <article class="pattern c-create" id="builder">
+      <div class="p-head">
+        <span class="num">Creational / 02</span>
+        <h3>Builder<span class="ja">ビルダー</span></h3>
+      </div>
+      <p class="intent">複雑なオブジェクトの組み立て手順を、出来上がりの表現から切り離す。</p>
+      <div class="prose">
+        <p>
+          引数が10個あるコンストラクタ、そのうち7個がオプション ── という状況の逃げ道です。
+          さらに、同じ手順で違うものを作る（同じ文書構造から HTML と Markdown を吐く）用途にも効きます。
+        </p>
+        <ul class="when">
+          <li>省略可能なパラメータが多く、コンストラクタが増殖している</li>
+          <li>組み立ての途中経過が不正な状態になりうるので、完成まで公開したくない</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>builder.py</span></div><pre><code>from dataclasses import dataclass, field
+
+@dataclass(frozen=True)           # 完成品は不変。作りかけを外に出さない
+class Query:
+    table: str
+    columns: tuple[str, ...]
+    wheres: tuple[str, ...] = ()
+    limit: int | None = None
+
+    def sql(self) -&gt; str:
+        s = f"SELECT {', '.join(self.columns) or '*'} FROM {self.table}"
+        if self.wheres:
+            s += " WHERE " + " AND ".join(self.wheres)
+        if self.limit is not None:
+            s += f" LIMIT {self.limit}"
+        return s
+
+class QueryBuilder:
+    def __init__(self, table: str):
+        self._table, self._cols, self._wheres, self._limit = table, [], [], None
+
+    def select(self, *cols):  self._cols += cols;    return self
+    def where(self, cond):    self._wheres.append(cond); return self
+    def take(self, n):        self._limit = n;       return self
+
+    def build(self) -&gt; Query:
+        if not self._cols:
+            raise ValueError("列を1つ以上指定してください")   # 検証は build の一箇所に集める
+        return Query(self._table, tuple(self._cols), tuple(self._wheres), self._limit)
+
+q = (QueryBuilder("orders")
+     .select("id", "total")
+     .where("total &gt; 1000")
+     .take(10)
+     .build())
+print(q.sql())   # SELECT id, total FROM orders WHERE total &gt; 1000 LIMIT 10</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>builder.cpp</span></div><pre><code>#include &lt;optional&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+#include &lt;stdexcept&gt;
+#include &lt;iostream&gt;
+
+class Query {                       // 完成品。作りかけの状態を持たない
+public:
+    Query(std::string table, std::vector&lt;std::string&gt; cols,
+          std::vector&lt;std::string&gt; wheres, std::optional&lt;int&gt; limit)
+        : table_(std::move(table)), cols_(std::move(cols)),
+          wheres_(std::move(wheres)), limit_(limit) {}
+
+    std::string sql() const {
+        std::string s = "SELECT ";
+        for (size_t i = 0; i &lt; cols_.size(); ++i) s += (i ? ", " : "") + cols_[i];
+        s += " FROM " + table_;
+        for (size_t i = 0; i &lt; wheres_.size(); ++i) s += (i ? " AND " : " WHERE ") + wheres_[i];
+        if (limit_) s += " LIMIT " + std::to_string(*limit_);
+        return s;
+    }
+private:
+    std::string table_;
+    std::vector&lt;std::string&gt; cols_, wheres_;
+    std::optional&lt;int&gt; limit_;
+};
+
+class QueryBuilder {
+public:
+    explicit QueryBuilder(std::string table) : table_(std::move(table)) {}
+
+    QueryBuilder&amp; select(std::string c) { cols_.push_back(std::move(c));   return *this; }
+    QueryBuilder&amp; where(std::string c)  { wheres_.push_back(std::move(c)); return *this; }
+    QueryBuilder&amp; take(int n)           { limit_ = n;                      return *this; }
+
+    Query build() const {
+        if (cols_.empty()) throw std::invalid_argument("列を1つ以上指定してください");
+        return Query(table_, cols_, wheres_, limit_);   // 検証は build の一箇所に集める
+    }
+private:
+    std::string table_;
+    std::vector&lt;std::string&gt; cols_, wheres_;
+    std::optional&lt;int&gt; limit_;
+};
+
+int main() {
+    auto q = QueryBuilder("orders").select("id").select("total")
+                 .where("total &gt; 1000").take(10).build();
+    std::cout &lt;&lt; q.sql() &lt;&lt; "\n";
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>メソッドチェーンが目的化しがちです。必須パラメータが2〜3個ならコンストラクタのままのほうが安全で、「呼び忘れると実行時エラー」を増やすだけの Builder は退化です。</p>
+    </article>
+
+    <article class="pattern c-create" id="factory-method">
+      <div class="p-head">
+        <span class="num">Creational / 03</span>
+        <h3>Factory Method<span class="ja">ファクトリメソッド</span></h3>
+      </div>
+      <p class="intent">生成をメソッドとして切り出し、どのクラスを作るかの決定をサブクラスへ委ねる。</p>
+      <div class="prose">
+        <p>
+          親クラスは処理の流れを持ち、材料の生成だけを穴として空けておきます。
+          Abstract Factory が「別オブジェクトに任せる」のに対し、こちらは「自分の継承先に任せる」。
+          この一点だけが違いです。
+        </p>
+        <ul class="when">
+          <li>共通の流れがあり、扱う具体物だけが派生ごとに違う</li>
+          <li>フレームワーク側で流れを固定し、利用者に一箇所だけ差し替えさせたい</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>factory_method.py</span></div><pre><code>from abc import ABC, abstractmethod
+
+class Document(ABC):
+    @abstractmethod
+    def render(self) -&gt; str: ...
+
+class PdfDocument(Document):
+    def render(self): return "%PDF-1.7 ..."
+
+class HtmlDocument(Document):
+    def render(self): return "&lt;html&gt;...&lt;/html&gt;"
+
+class Exporter(ABC):
+    @abstractmethod
+    def create_document(self) -&gt; Document:   # これがファクトリメソッド
+        ...
+
+    def export(self, path: str) -&gt; str:      # 流れは親が固定する
+        doc = self.create_document()
+        body = doc.render()
+        return f"wrote {len(body)} bytes to {path}"
+
+class PdfExporter(Exporter):
+    def create_document(self): return PdfDocument()
+
+class HtmlExporter(Exporter):
+    def create_document(self): return HtmlDocument()
+
+print(PdfExporter().export("report.pdf"))
+print(HtmlExporter().export("report.html"))</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>factory_method.cpp</span></div><pre><code>#include &lt;memory&gt;
+#include &lt;string&gt;
+#include &lt;iostream&gt;
+
+struct Document {
+    virtual ~Document() = default;
+    virtual std::string render() const = 0;
+};
+
+struct PdfDocument  : Document { std::string render() const override { return "%PDF-1.7 ..."; } };
+struct HtmlDocument : Document { std::string render() const override { return "&lt;html&gt;...&lt;/html&gt;"; } };
+
+class Exporter {
+public:
+    virtual ~Exporter() = default;
+
+    std::string exportTo(const std::string&amp; path) const {   // 流れは基底が固定する
+        auto doc = createDocument();
+        auto body = doc-&gt;render();
+        return "wrote " + std::to_string(body.size()) + " bytes to " + path;
+    }
+protected:
+    virtual std::unique_ptr&lt;Document&gt; createDocument() const = 0;   // ファクトリメソッド
+};
+
+struct PdfExporter : Exporter {
+protected:
+    std::unique_ptr&lt;Document&gt; createDocument() const override {
+        return std::make_unique&lt;PdfDocument&gt;();
+    }
+};
+
+struct HtmlExporter : Exporter {
+protected:
+    std::unique_ptr&lt;Document&gt; createDocument() const override {
+        return std::make_unique&lt;HtmlDocument&gt;();
+    }
+};
+
+int main() {
+    std::cout &lt;&lt; PdfExporter().exportTo("report.pdf") &lt;&lt; "\n";
+    std::cout &lt;&lt; HtmlExporter().exportTo("report.html") &lt;&lt; "\n";
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>「生成のためだけの継承」は階層を無駄に深くします。分岐が単純なら、辞書や <code>std::function</code> を持つ登録テーブルのほうが読みやすいことが多いです。</p>
+    </article>
+
+    <article class="pattern c-create" id="prototype">
+      <div class="p-head">
+        <span class="num">Creational / 04</span>
+        <h3>Prototype<span class="ja">プロトタイプ</span></h3>
+      </div>
+      <p class="intent">既存のインスタンスを複製して新しいオブジェクトを作る。クラスではなく現物が雛形になる。</p>
+      <div class="prose">
+        <p>
+          初期化が高価だったり、設定済みの状態そのものが価値だったりする場合に効きます。
+          実行時に「この見た目のコピーをもう一つ」と言えることが利点で、コピー元の型を呼び出し側が知る必要はありません。
+        </p>
+        <ul class="when">
+          <li>生成コストが高い（読み込み済みのデータ、確立済みの接続設定）</li>
+          <li>雛形の種類が実行時に決まる（エディタ上でユーザーが作った図形を複製する）</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>prototype.py</span></div><pre><code>import copy
+from dataclasses import dataclass, field
+
+@dataclass
+class Shape:
+    x: int = 0
+    y: int = 0
+    style: dict = field(default_factory=dict)
+
+    def clone(self) -&gt; "Shape":
+        return copy.deepcopy(self)   # 浅いか深いかは必ず意識して選ぶ
+
+@dataclass
+class Circle(Shape):
+    r: int = 1
+
+template = Circle(x=10, y=10, r=5, style={"stroke": "red", "dash": [2, 2]})
+
+a = template.clone()
+a.x = 99
+a.style["stroke"] = "blue"
+
+print(template.x, template.style)   # 10 {'stroke': 'red', 'dash': [2, 2]}
+print(a.x, a.style)                 # 99 {'stroke': 'blue', 'dash': [2, 2]}
+print(type(a).__name__)             # Circle ─ 呼び出し側は型を知らずに複製できた</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>prototype.cpp</span></div><pre><code>#include &lt;memory&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+#include &lt;iostream&gt;
+
+struct Shape {
+    int x = 0, y = 0;
+    std::vector&lt;int&gt; dash;
+    virtual ~Shape() = default;
+    virtual std::unique_ptr&lt;Shape&gt; clone() const = 0;   // 共変な複製インタフェース
+    virtual std::string name() const = 0;
+};
+
+struct Circle : Shape {
+    int r = 1;
+    std::unique_ptr&lt;Shape&gt; clone() const override {
+        return std::make_unique&lt;Circle&gt;(*this);         // コピーコンストラクタに委ねる
+    }
+    std::string name() const override { return "Circle"; }
+};
+
+int main() {
+    Circle tmpl;
+    tmpl.x = 10; tmpl.y = 10; tmpl.r = 5; tmpl.dash = {2, 2};
+
+    const Shape&amp; proto = tmpl;      // 具体型を知らない立場から
+    auto a = proto.clone();
+    a-&gt;x = 99;
+
+    std::cout &lt;&lt; a-&gt;name() &lt;&lt; " " &lt;&lt; a-&gt;x &lt;&lt; " " &lt;&lt; tmpl.x &lt;&lt; "\n";   // Circle 99 10
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>浅いコピーと深いコピーの境界を決めずに <code>clone</code> を書くと、複製同士が内部状態を共有して不可解なバグになります。共有してよい参照かどうかをフィールドごとに判断してください。</p>
+    </article>
+
+    <article class="pattern c-create" id="singleton">
+      <div class="p-head">
+        <span class="num">Creational / 05</span>
+        <h3>Singleton<span class="ja">シングルトン</span></h3>
+      </div>
+      <p class="intent">インスタンスがただ一つであることを保証し、そこへのアクセス点を与える。</p>
+      <div class="prose">
+        <p>
+          23個のうち最も使われ、最も後悔されているパターンです。実体は「型で保証されたグローバル変数」で、
+          テスト時に差し替えられない、依存が呼び出し先に隠れる、という代償がついてきます。
+          本当に必要なのは「一つしか存在しない」ことなのか、「一つを共有したい」だけなのかを分けて考えてください。
+          後者なら、生成は起動時に一度だけ行い、必要な場所へ引数で渡す方が健全です。
+        </p>
+        <ul class="when">
+          <li>実体が物理的に一つしかない（プロセス内のログ出力先、ハードウェアのハンドル）</li>
+          <li>状態を持たない、あるいは初期化後は不変</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>singleton.py</span></div><pre><code>import threading
+
+class Config:
+    _instance = None
+    _lock = threading.Lock()
+
+    def __new__(cls):
+        if cls._instance is None:            # double-checked locking
+            with cls._lock:
+                if cls._instance is None:
+                    obj = super().__new__(cls)
+                    obj.values = {"env": "prod"}
+                    cls._instance = obj
+        return cls._instance
+
+print(Config() is Config())   # True
+
+# ── Python なら普通はこれで足りる ──────────────────────
+# config.py というモジュールを作り、そこに値を置くだけでよい。
+# モジュールは初回 import 時に一度だけ評価され、以後は同じオブジェクトが返る。
+#
+#     # config.py
+#     values = {"env": "prod"}
+#
+#     # 使う側
+#     from config import values</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>singleton.cpp</span></div><pre><code>#include &lt;string&gt;
+#include &lt;iostream&gt;
+
+class Config {
+public:
+    // C++11 以降、関数ローカル static の初期化はスレッドセーフだと規格が保証する。
+    // いわゆる Meyers Singleton。自前のロックは不要。
+    static Config&amp; instance() {
+        static Config c;
+        return c;
+    }
+
+    const std::string&amp; env() const { return env_; }
+
+    Config(const Config&amp;)            = delete;   // コピーと代入を塞ぐのが要点
+    Config&amp; operator=(const Config&amp;) = delete;
+
+private:
+    Config() : env_("prod") {}
+    std::string env_;
+};
+
+int main() {
+    std::cout &lt;&lt; (&amp;Config::instance() == &amp;Config::instance()) &lt;&lt; "\n";  // 1
+    std::cout &lt;&lt; Config::instance().env() &lt;&lt; "\n";                      // prod
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>C++ では静的オブジェクトどうしの初期化順・破棄順が翻訳単位をまたぐと未定義です（static initialization order fiasco）。Meyers Singleton は初期化側は解決しますが、破棄後に他の静的オブジェクトから触られる問題は残ります。</p>
+    </article>
+  </section>
+
+  <section class="chapter c-struct">
+    <div class="chap-head">
+      <span class="tag">Structural &middot; 7 patterns</span>
+      <h2><em>構造</em>に関するパターン</h2>
+      <p>
+        いずれも「AをBのように見せる」話で、違いは<b>何のために見せ方を変えるか</b>だけです。
+        インタフェースが合わないから直すのが Adapter、機能を足すのが Decorator、
+        アクセスを制御するのが Proxy、複雑さを隠すのが Facade。
+        コードの形は似ますが、意図が違えば読む人への説明も変わります。
+      </p>
+    </div>
+
+    <article class="pattern c-struct" id="adapter">
+      <div class="p-head">
+        <span class="num">Structural / 06</span>
+        <h3>Adapter<span class="ja">アダプタ</span></h3>
+      </div>
+      <p class="intent">既存クラスのインタフェースを、こちらが期待する形に変換する。</p>
+      <div class="prose">
+        <p>
+          変えられないもの ── 外部ライブラリ、レガシーコード、他チームの API ── を
+          自分たちの語彙に翻訳する層です。Adapter を書く動機は常に「相手を直せないから」で、
+          直せるなら直すほうが正しい。
+        </p>
+        <ul class="when">
+          <li>使いたい実装があるが、シグネチャや単位や命名が噛み合わない</li>
+          <li>外部依存を一箇所に閉じ込め、差し替え可能にしておきたい</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>adapter.py</span></div><pre><code>from abc import ABC, abstractmethod
+
+class TempSensor(ABC):                 # こちらが期待する形
+    @abstractmethod
+    def celsius(self) -&gt; float: ...
+
+class LegacyThermometer:               # 直せない既存コード（華氏を返す）
+    def read_fahrenheit(self) -&gt; float:
+        return 98.6
+
+class ThermometerAdapter(TempSensor):
+    def __init__(self, legacy: LegacyThermometer):
+        self._legacy = legacy          # 継承ではなく合成で包む
+
+    def celsius(self) -&gt; float:
+        return (self._legacy.read_fahrenheit() - 32) * 5 / 9
+
+def report(sensor: TempSensor) -&gt; str:
+    return f"{sensor.celsius():.1f}°C"
+
+print(report(ThermometerAdapter(LegacyThermometer())))   # 37.0°C</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>adapter.cpp</span></div><pre><code>#include &lt;iostream&gt;
+#include &lt;memory&gt;
+
+struct TempSensor {                    // こちらが期待する形
+    virtual ~TempSensor() = default;
+    virtual double celsius() const = 0;
+};
+
+class LegacyThermometer {              // 直せない既存コード（華氏を返す）
+public:
+    double readFahrenheit() const { return 98.6; }
+};
+
+class ThermometerAdapter : public TempSensor {
+public:
+    explicit ThermometerAdapter(LegacyThermometer legacy) : legacy_(legacy) {}
+    double celsius() const override {
+        return (legacy_.readFahrenheit() - 32.0) * 5.0 / 9.0;
+    }
+private:
+    LegacyThermometer legacy_;         // 継承ではなく合成で包む
+};
+
+void report(const TempSensor&amp; s) {
+    std::cout &lt;&lt; s.celsius() &lt;&lt; "C\n";
+}
+
+int main() { report(ThermometerAdapter(LegacyThermometer())); }   // 37C</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>アダプタが変換だけでなく判断やキャッシュを持ち始めたら、それはもう Adapter ではありません。層の責務が曖昧になる前に名前を変えてください。</p>
+    </article>
+
+    <article class="pattern c-struct" id="bridge">
+      <div class="p-head">
+        <span class="num">Structural / 07</span>
+        <h3>Bridge<span class="ja">ブリッジ</span></h3>
+      </div>
+      <p class="intent">抽象と実装を別々の階層に分け、それぞれ独立に拡張できるようにする。</p>
+      <div class="prose">
+        <p>
+          「図形の種類」×「描画バックエンド」のように、独立して増える軸が二つあるときに使います。
+          継承一本でやろうとすると <code>CircleOnSvg</code>, <code>CircleOnCanvas</code>, <code>SquareOnSvg</code>… と
+          クラス数が掛け算で爆発する。それを足し算に戻すのが Bridge です。
+        </p>
+        <ul class="when">
+          <li>変化の軸が明確に二つあり、両方とも将来増えると分かっている</li>
+          <li>実行時に実装側を差し替えたい</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>bridge.py</span></div><pre><code>from abc import ABC, abstractmethod
+
+class Renderer(ABC):                       # 実装側の階層
+    @abstractmethod
+    def circle(self, x, y, r) -&gt; str: ...
+
+class SvgRenderer(Renderer):
+    def circle(self, x, y, r):
+        return f'&lt;circle cx="{x}" cy="{y}" r="{r}"/&gt;'
+
+class AsciiRenderer(Renderer):
+    def circle(self, x, y, r):
+        return f"o(r={r}) at ({x},{y})"
+
+class Shape(ABC):                          # 抽象側の階層
+    def __init__(self, renderer: Renderer):
+        self.renderer = renderer           # ここが「橋」
+    @abstractmethod
+    def draw(self) -&gt; str: ...
+
+class Circle(Shape):
+    def __init__(self, renderer, x, y, r):
+        super().__init__(renderer)
+        self.x, self.y, self.r = x, y, r
+    def draw(self):
+        return self.renderer.circle(self.x, self.y, self.r)
+
+print(Circle(SvgRenderer(), 5, 5, 3).draw())
+print(Circle(AsciiRenderer(), 5, 5, 3).draw())
+# 形が n 種類、描画先が m 種類でも、クラスは n+m 個で済む</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>bridge.cpp</span></div><pre><code>#include &lt;memory&gt;
+#include &lt;string&gt;
+#include &lt;iostream&gt;
+
+struct Renderer {                                     // 実装側の階層
+    virtual ~Renderer() = default;
+    virtual std::string circle(int x, int y, int r) const = 0;
+};
+
+struct SvgRenderer : Renderer {
+    std::string circle(int x, int y, int r) const override {
+        return "&lt;circle cx=\"" + std::to_string(x) + "\" r=\"" + std::to_string(r) + "\"/&gt;";
+    }
+};
+
+struct AsciiRenderer : Renderer {
+    std::string circle(int x, int y, int r) const override {
+        return "o(r=" + std::to_string(r) + ")";
+    }
+};
+
+class Shape {                                         // 抽象側の階層
+public:
+    explicit Shape(std::shared_ptr&lt;Renderer&gt; r) : renderer_(std::move(r)) {}  // 橋
+    virtual ~Shape() = default;
+    virtual std::string draw() const = 0;
+protected:
+    std::shared_ptr&lt;Renderer&gt; renderer_;
+};
+
+class Circle : public Shape {
+public:
+    Circle(std::shared_ptr&lt;Renderer&gt; r, int x, int y, int rad)
+        : Shape(std::move(r)), x_(x), y_(y), r_(rad) {}
+    std::string draw() const override { return renderer_-&gt;circle(x_, y_, r_); }
+private:
+    int x_, y_, r_;
+};
+
+int main() {
+    std::cout &lt;&lt; Circle(std::make_shared&lt;SvgRenderer&gt;(),   5, 5, 3).draw() &lt;&lt; "\n";
+    std::cout &lt;&lt; Circle(std::make_shared&lt;AsciiRenderer&gt;(), 5, 5, 3).draw() &lt;&lt; "\n";
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>軸が本当に二つあるか、先に確かめること。実装側が一つしかない Bridge は、間接参照が一段増えただけの構造です。</p>
+    </article>
+
+    <article class="pattern c-struct" id="composite">
+      <div class="p-head">
+        <span class="num">Structural / 08</span>
+        <h3>Composite<span class="ja">コンポジット</span></h3>
+      </div>
+      <p class="intent">木構造の「葉」と「枝」を同じインタフェースで扱い、再帰を呼び出し側から隠す。</p>
+      <div class="prose">
+        <p>
+          ファイルとディレクトリ、単品と福袋、図形とグループ。
+          「一個」と「一個の集まり」を区別せずに済むと、呼び出し側から <code>if is_directory:</code> が消えます。
+        </p>
+        <ul class="when">
+          <li>部分と全体が同じ操作を持つ木構造を扱う</li>
+          <li>再帰的な走査があちこちに書き散らされている</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>composite.py</span></div><pre><code>from abc import ABC, abstractmethod
+
+class Node(ABC):
+    @abstractmethod
+    def size(self) -&gt; int: ...
+    @abstractmethod
+    def show(self, indent: int = 0) -&gt; str: ...
+
+class File(Node):                       # 葉
+    def __init__(self, name, size):
+        self.name, self._size = name, size
+    def size(self): return self._size
+    def show(self, indent=0):
+        return " " * indent + f"{self.name} ({self._size})"
+
+class Directory(Node):                  # 枝。葉と同じインタフェース
+    def __init__(self, name, children=()):
+        self.name, self.children = name, list(children)
+    def add(self, node: Node): self.children.append(node); return self
+    def size(self): return sum(c.size() for c in self.children)
+    def show(self, indent=0):
+        lines = [" " * indent + self.name + "/"]
+        lines += [c.show(indent + 2) for c in self.children]
+        return "\n".join(lines)
+
+root = Directory("src", [File("main.py", 120)])
+root.add(Directory("lib", [File("util.py", 300), File("io.py", 80)]))
+
+print(root.show())
+print(root.size())   # 500 ─ 呼び出し側は葉か枝かを気にしない</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>composite.cpp</span></div><pre><code>#include &lt;memory&gt;
+#include &lt;numeric&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+#include &lt;iostream&gt;
+
+struct Node {
+    virtual ~Node() = default;
+    virtual int size() const = 0;
+    virtual std::string show(int indent = 0) const = 0;
+};
+
+class File : public Node {                       // 葉
+public:
+    File(std::string name, int size) : name_(std::move(name)), size_(size) {}
+    int size() const override { return size_; }
+    std::string show(int indent) const override {
+        return std::string(indent, ' ') + name_ + "\n";
+    }
+private:
+    std::string name_; int size_;
+};
+
+class Directory : public Node {                  // 枝
+public:
+    explicit Directory(std::string name) : name_(std::move(name)) {}
+    void add(std::unique_ptr&lt;Node&gt; n) { children_.push_back(std::move(n)); }
+
+    int size() const override {
+        return std::accumulate(children_.begin(), children_.end(), 0,
+            [](int acc, const std::unique_ptr&lt;Node&gt;&amp; c) { return acc + c-&gt;size(); });
+    }
+    std::string show(int indent) const override {
+        std::string s = std::string(indent, ' ') + name_ + "/\n";
+        for (const auto&amp; c : children_) s += c-&gt;show(indent + 2);
+        return s;
+    }
+private:
+    std::string name_;
+    std::vector&lt;std::unique_ptr&lt;Node&gt;&gt; children_;
+};
+
+int main() {
+    Directory root("src");
+    root.add(std::make_unique&lt;File&gt;("main.cpp", 120));
+    auto lib = std::make_unique&lt;Directory&gt;("lib");
+    lib-&gt;add(std::make_unique&lt;File&gt;("util.cpp", 380));
+    root.add(std::move(lib));
+
+    std::cout &lt;&lt; root.show(0) &lt;&lt; root.size() &lt;&lt; "\n";   // 500
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b><code>add</code> / <code>remove</code> を共通インタフェースに置くと、葉に対して呼ばれたときの振る舞いを決められません。基底に置いて実行時エラーにするか、枝だけに置いて型で区別するか、どちらの不便を取るかの選択になります。</p>
+    </article>
+
+    <article class="pattern c-struct" id="decorator">
+      <div class="p-head">
+        <span class="num">Structural / 09</span>
+        <h3>Decorator<span class="ja">デコレータ</span></h3>
+      </div>
+      <p class="intent">同じインタフェースのまま包み、実行時に機能を積み重ねる。</p>
+      <div class="prose">
+        <p>
+          継承で機能を組み合わせると、組み合わせの数だけクラスが要ります。
+          Decorator は包む順序で組み合わせを作るので、n 個の機能を n 個のクラスで表現できます。
+          圧縮＋暗号化＋バッファリングのようなストリーム処理が典型です。
+        </p>
+        <ul class="when">
+          <li>機能を任意の組み合わせ・任意の順で足したい</li>
+          <li>対象クラスを変更せずに責務を追加したい</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>decorator.py</span></div><pre><code>from abc import ABC, abstractmethod
+
+class Source(ABC):
+    @abstractmethod
+    def write(self, data: str) -&gt; str: ...
+
+class FileSource(Source):
+    def write(self, data): return data
+
+class SourceDecorator(Source):        # 包む側の土台
+    def __init__(self, wrapped: Source):
+        self._wrapped = wrapped
+
+class Compressed(SourceDecorator):
+    def write(self, data):
+        return f"gz({self._wrapped.write(data)})"
+
+class Encrypted(SourceDecorator):
+    def write(self, data):
+        return f"aes({self._wrapped.write(data)})"
+
+s: Source = Encrypted(Compressed(FileSource()))
+print(s.write("hello"))          # aes(gz(hello)) ─ 順序は入れ替え自由
+
+# Python では関数デコレータが同じ発想の言語機能になっている
+def logged(fn):
+    def wrapper(*a, **kw):
+        print("call", fn.__name__)
+        return fn(*a, **kw)
+    return wrapper</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>decorator.cpp</span></div><pre><code>#include &lt;memory&gt;
+#include &lt;string&gt;
+#include &lt;iostream&gt;
+
+struct Source {
+    virtual ~Source() = default;
+    virtual std::string write(const std::string&amp; data) const = 0;
+};
+
+struct FileSource : Source {
+    std::string write(const std::string&amp; data) const override { return data; }
+};
+
+class SourceDecorator : public Source {          // 包む側の土台
+public:
+    explicit SourceDecorator(std::unique_ptr&lt;Source&gt; w) : wrapped_(std::move(w)) {}
+protected:
+    std::unique_ptr&lt;Source&gt; wrapped_;
+};
+
+struct Compressed : SourceDecorator {
+    using SourceDecorator::SourceDecorator;
+    std::string write(const std::string&amp; d) const override {
+        return "gz(" + wrapped_-&gt;write(d) + ")";
+    }
+};
+
+struct Encrypted : SourceDecorator {
+    using SourceDecorator::SourceDecorator;
+    std::string write(const std::string&amp; d) const override {
+        return "aes(" + wrapped_-&gt;write(d) + ")";
+    }
+};
+
+int main() {
+    std::unique_ptr&lt;Source&gt; s =
+        std::make_unique&lt;Encrypted&gt;(
+            std::make_unique&lt;Compressed&gt;(
+                std::make_unique&lt;FileSource&gt;()));
+    std::cout &lt;&lt; s-&gt;write("hello") &lt;&lt; "\n";     // aes(gz(hello))
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>スタックが深くなるとデバッグが辛くなります。また、包んだ結果は元の型ではないので、対象クラス固有のメソッドを後から呼びたくなると破綻します。</p>
+    </article>
+
+    <article class="pattern c-struct" id="facade">
+      <div class="p-head">
+        <span class="num">Structural / 10</span>
+        <h3>Facade<span class="ja">ファサード</span></h3>
+      </div>
+      <p class="intent">複数のサブシステムをまとめ、よく使う手順に単純な入口を一つ用意する。</p>
+      <div class="prose">
+        <p>
+          機能を制限するのではなく、<b>典型的な使い方への近道</b>を作るのが Facade です。
+          細かい制御が必要な人は内側を直接使えばいい。入口を塞いだ時点で、それは Facade ではなく別の何かになります。
+        </p>
+        <ul class="when">
+          <li>利用側の9割が同じ順序で同じ3〜4個を呼んでいる</li>
+          <li>サブシステムへの依存を一点に集約したい</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>facade.py</span></div><pre><code>class Decoder:
+    def decode(self, path): return f"frames({path})"
+
+class Resizer:
+    def resize(self, frames, w, h): return f"{frames}@{w}x{h}"
+
+class Encoder:
+    def encode(self, frames, codec): return f"{codec}[{frames}]"
+
+class VideoConverter:                       # ファサード
+    def __init__(self):
+        self._decoder = Decoder()
+        self._resizer = Resizer()
+        self._encoder = Encoder()
+
+    def to_mp4(self, path, width=1280, height=720) -&gt; str:
+        frames = self._decoder.decode(path)
+        frames = self._resizer.resize(frames, width, height)
+        return self._encoder.encode(frames, "h264")
+
+print(VideoConverter().to_mp4("input.mov"))
+# 細かい制御が要る人は Decoder / Resizer / Encoder を直接使えばよい</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>facade.cpp</span></div><pre><code>#include &lt;string&gt;
+#include &lt;iostream&gt;
+
+struct Decoder { std::string decode(const std::string&amp; p) const { return "frames(" + p + ")"; } };
+struct Resizer { std::string resize(const std::string&amp; f, int w, int h) const {
+    return f + "@" + std::to_string(w) + "x" + std::to_string(h); } };
+struct Encoder { std::string encode(const std::string&amp; f, const std::string&amp; c) const {
+    return c + "[" + f + "]"; } };
+
+class VideoConverter {                       // ファサード
+public:
+    std::string toMp4(const std::string&amp; path, int w = 1280, int h = 720) const {
+        auto frames = decoder_.decode(path);
+        frames      = resizer_.resize(frames, w, h);
+        return encoder_.encode(frames, "h264");
+    }
+private:
+    Decoder decoder_; Resizer resizer_; Encoder encoder_;
+};
+
+int main() { std::cout &lt;&lt; VideoConverter().toMp4("input.mov") &lt;&lt; "\n"; }</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>便利さに引かれて何でも生やすと、Facade が神クラスになります。「典型的な手順」以外はここに置かない、という線引きを最初に決めておくこと。</p>
+    </article>
+
+    <article class="pattern c-struct" id="flyweight">
+      <div class="p-head">
+        <span class="num">Structural / 11</span>
+        <h3>Flyweight<span class="ja">フライウェイト</span></h3>
+      </div>
+      <p class="intent">大量のオブジェクトで共通する不変部分を共有し、個別の状態だけを外に持つ。</p>
+      <div class="prose">
+        <p>
+          鍵は状態を二つに割ることです。共有できる<b>内因的状態</b>（グリフの字形、木のテクスチャ）と、
+          インスタンスごとに違う<b>外因的状態</b>（座標、色）。後者を引数として渡す形に変えると、前者は共有できます。
+        </p>
+        <ul class="when">
+          <li>同種のオブジェクトを数万〜数百万個持つ必要がある</li>
+          <li>そのうち大部分のデータが重複していて、かつ不変</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>flyweight.py</span></div><pre><code>from dataclasses import dataclass
+from functools import lru_cache
+
+@dataclass(frozen=True)
+class Glyph:                     # 内因的状態のみ。重い＆不変＆共有可能
+    char: str
+    font: str
+    outline: str = "…数KBの字形データ…"
+
+    def draw(self, x: int, y: int, color: str) -&gt; str:
+        # 外因的状態は引数で受け取る。自分では持たない
+        return f"{self.char}@({x},{y}) {color}"
+
+@lru_cache(maxsize=None)         # これがフライウェイト工場
+def glyph(char: str, font: str) -&gt; Glyph:
+    return Glyph(char, font)
+
+text = "banana"
+print(len({id(glyph(c, "Mincho")) for c in text}))   # 3 ─ b,a,n の3個しか作られない
+print(glyph("a", "Mincho").draw(10, 20, "black"))</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>flyweight.cpp</span></div><pre><code>#include &lt;map&gt;
+#include &lt;memory&gt;
+#include &lt;string&gt;
+#include &lt;iostream&gt;
+
+class Glyph {                                  // 内因的状態のみ（重い・不変）
+public:
+    Glyph(char c, std::string font) : c_(c), font_(std::move(font)) {}
+    std::string draw(int x, int y) const {     // 外因的状態は引数で受け取る
+        return std::string(1, c_) + "@(" + std::to_string(x) + "," + std::to_string(y) + ")";
+    }
+private:
+    char c_;
+    std::string font_;
+    std::string outline_ = "…数KBの字形データ…";
+};
+
+class GlyphFactory {                           // 共有プール
+public:
+    const Glyph&amp; get(char c, const std::string&amp; font) {
+        auto key = std::make_pair(c, font);
+        auto it = pool_.find(key);
+        if (it == pool_.end())
+            it = pool_.emplace(key, std::make_unique&lt;Glyph&gt;(c, font)).first;
+        return *it-&gt;second;
+    }
+    size_t created() const { return pool_.size(); }
+private:
+    std::map&lt;std::pair&lt;char, std::string&gt;, std::unique_ptr&lt;Glyph&gt;&gt; pool_;
+};
+
+int main() {
+    GlyphFactory f;
+    for (char c : std::string("banana")) f.get(c, "Mincho");
+    std::cout &lt;&lt; f.created() &lt;&lt; "\n";          // 3
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>実測せずに導入しないこと。共有プール自体のコストと、外因的状態を引き回す複雑さが、節約したメモリに見合わない場面は多いです。</p>
+    </article>
+
+    <article class="pattern c-struct" id="proxy">
+      <div class="p-head">
+        <span class="num">Structural / 12</span>
+        <h3>Proxy<span class="ja">プロキシ</span></h3>
+      </div>
+      <p class="intent">本物と同じインタフェースの代理を立て、アクセスを制御する。</p>
+      <div class="prose">
+        <p>
+          Decorator と形はほぼ同じで、意図が違います。Decorator は<b>機能を足す</b>、Proxy は<b>アクセスを管理する</b>。
+          遅延生成（virtual proxy）、権限チェック（protection proxy）、リモート呼び出しの隠蔽（remote proxy）、
+          結果のキャッシュ ── いずれも「本物を呼ぶかどうか」を代理が決めています。
+        </p>
+        <ul class="when">
+          <li>生成が高価で、実際には使われないかもしれない</li>
+          <li>呼び出しの前後に、対象自身の責務ではない制御を挟みたい</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>proxy.py</span></div><pre><code>from abc import ABC, abstractmethod
+
+class Image(ABC):
+    @abstractmethod
+    def display(self) -&gt; str: ...
+
+class RealImage(Image):
+    def __init__(self, path):
+        self.path = path
+        print(f"  [load] {path}")     # 高価な処理
+    def display(self):
+        return f"showing {self.path}"
+
+class LazyImage(Image):               # virtual proxy
+    def __init__(self, path):
+        self.path, self._real = path, None
+    def display(self):
+        if self._real is None:        # 本当に必要になるまで作らない
+            self._real = RealImage(self.path)
+        return self._real.display()
+
+gallery = [LazyImage(f"photo{i}.jpg") for i in range(3)]
+print("構築完了 ─ まだ何も読み込んでいない")
+print(gallery[0].display())           # ここで初めて load が走る</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>proxy.cpp</span></div><pre><code>#include &lt;memory&gt;
+#include &lt;string&gt;
+#include &lt;iostream&gt;
+
+struct Image {
+    virtual ~Image() = default;
+    virtual std::string display() = 0;
+};
+
+class RealImage : public Image {
+public:
+    explicit RealImage(std::string path) : path_(std::move(path)) {
+        std::cout &lt;&lt; "  [load] " &lt;&lt; path_ &lt;&lt; "\n";    // 高価な処理
+    }
+    std::string display() override { return "showing " + path_; }
+private:
+    std::string path_;
+};
+
+class LazyImage : public Image {                       // virtual proxy
+public:
+    explicit LazyImage(std::string path) : path_(std::move(path)) {}
+    std::string display() override {
+        if (!real_) real_ = std::make_unique&lt;RealImage&gt;(path_);   // 必要になるまで作らない
+        return real_-&gt;display();
+    }
+private:
+    std::string path_;
+    std::unique_ptr&lt;RealImage&gt; real_;
+};
+
+int main() {
+    LazyImage img("photo0.jpg");
+    std::cout &lt;&lt; "構築完了 ─ まだ読み込んでいない\n";
+    std::cout &lt;&lt; img.display() &lt;&lt; "\n";
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>遅延生成のプロキシは、初回アクセスの遅延と例外を呼び出し側の予期しない場所に持ち込みます。スレッド間で共有するなら初期化の排他も自分で面倒を見ることになります。</p>
+    </article>
+  </section>
+
+  <section class="chapter c-behav">
+    <div class="chap-head">
+      <span class="tag">Behavioral &middot; 11 patterns</span>
+      <h2><em>振る舞い</em>に関するパターン</h2>
+      <p>
+        11個と数が多いのは、「処理をどう分けるか」の切り口がそれだけ多いからです。
+        <b>アルゴリズムを差し替える</b>のか（Strategy / Template Method）、
+        <b>要求をオブジェクトにする</b>のか（Command / Chain）、
+        <b>状態の変化を扱う</b>のか（State / Memento / Observer）、
+        <b>構造の走査を分離する</b>のか（Iterator / Visitor）。
+        この四つで大半が説明できます。
+      </p>
+    </div>
+
+    <article class="pattern c-behav" id="chain">
+      <div class="p-head">
+        <span class="num">Behavioral / 13</span>
+        <h3>Chain of Responsibility<span class="ja">責任の連鎖</span></h3>
+      </div>
+      <p class="intent">要求を処理者の列に流し、扱える者が現れるまで順に渡す。</p>
+      <div class="prose">
+        <p>
+          送り手は誰が処理するかを知らず、各処理者は自分の担当かどうかだけを判断します。
+          ミドルウェア、イベントのバブリング、承認フロー、例外ハンドラ ── 応用範囲が広いパターンです。
+        </p>
+        <ul class="when">
+          <li>処理者の顔ぶれや順序が実行時に変わる</li>
+          <li>長い <code>if / elif</code> を、独立した部品に割りたい</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>chain.py</span></div><pre><code>from abc import ABC, abstractmethod
+
+class Handler(ABC):
+    def __init__(self):
+        self._next: "Handler | None" = None
+
+    def then(self, nxt: "Handler") -&gt; "Handler":
+        self._next = nxt
+        return nxt                     # 連結しやすいよう次を返す
+
+    def handle(self, req: dict) -&gt; str:
+        result = self.try_handle(req)
+        if result is not None:
+            return result
+        if self._next is None:
+            return "誰も処理できなかった"
+        return self._next.handle(req)
+
+    @abstractmethod
+    def try_handle(self, req: dict) -&gt; str | None: ...
+
+class AuthHandler(Handler):
+    def try_handle(self, req):
+        return "401 未認証" if not req.get("user") else None
+
+class RateLimitHandler(Handler):
+    def try_handle(self, req):
+        return "429 too many requests" if req.get("hits", 0) &gt; 100 else None
+
+class AppHandler(Handler):
+    def try_handle(self, req):
+        return f"200 OK for {req['user']}"
+
+chain = AuthHandler()
+chain.then(RateLimitHandler()).then(AppHandler())
+
+print(chain.handle({"user": None}))              # 401 未認証
+print(chain.handle({"user": "yu", "hits": 5}))   # 200 OK for yu</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>chain.cpp</span></div><pre><code>#include &lt;memory&gt;
+#include &lt;optional&gt;
+#include &lt;string&gt;
+#include &lt;iostream&gt;
+
+struct Request { std::string user; int hits = 0; };
+
+class Handler {
+public:
+    virtual ~Handler() = default;
+
+    Handler* then(std::unique_ptr&lt;Handler&gt; nxt) {
+        Handler* raw = nxt.get();
+        next_ = std::move(nxt);
+        return raw;                                 // 連結しやすいよう次を返す
+    }
+
+    std::string handle(const Request&amp; r) const {
+        if (auto res = tryHandle(r)) return *res;
+        if (!next_) return "誰も処理できなかった";
+        return next_-&gt;handle(r);
+    }
+protected:
+    virtual std::optional&lt;std::string&gt; tryHandle(const Request&amp;) const = 0;
+private:
+    std::unique_ptr&lt;Handler&gt; next_;
+};
+
+struct AuthHandler : Handler {
+    std::optional&lt;std::string&gt; tryHandle(const Request&amp; r) const override {
+        if (r.user.empty()) return "401 未認証";
+        return std::nullopt;
+    }
+};
+struct RateLimitHandler : Handler {
+    std::optional&lt;std::string&gt; tryHandle(const Request&amp; r) const override {
+        if (r.hits &gt; 100) return "429 too many requests";
+        return std::nullopt;
+    }
+};
+struct AppHandler : Handler {
+    std::optional&lt;std::string&gt; tryHandle(const Request&amp; r) const override {
+        return "200 OK for " + r.user;
+    }
+};
+
+int main() {
+    AuthHandler chain;
+    chain.then(std::make_unique&lt;RateLimitHandler&gt;())
+         -&gt;then(std::make_unique&lt;AppHandler&gt;());
+
+    std::cout &lt;&lt; chain.handle({"", 0}) &lt;&lt; "\n";
+    std::cout &lt;&lt; chain.handle({"yu", 5}) &lt;&lt; "\n";
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>「誰も処理しなかった」が正常系として黙って通り抜けると、原因の見えないバグになります。終端の扱いは必ず明示してください。</p>
+    </article>
+
+    <article class="pattern c-behav" id="command">
+      <div class="p-head">
+        <span class="num">Behavioral / 14</span>
+        <h3>Command<span class="ja">コマンド</span></h3>
+      </div>
+      <p class="intent">要求をオブジェクトにして、実行・記録・取り消し・遅延実行を可能にする。</p>
+      <div class="prose">
+        <p>
+          「何をするか」を値として扱えるようにするパターンです。値になれば、キューに積める、ログに残せる、
+          逆操作を定義して undo できる。undo/redo が要件にあるなら、まずこれを検討します。
+        </p>
+        <ul class="when">
+          <li>取り消し・やり直しが必要</li>
+          <li>操作をキューイング、スケジューリング、あるいは記録・再生したい</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>command.py</span></div><pre><code>from abc import ABC, abstractmethod
+
+class Command(ABC):
+    @abstractmethod
+    def execute(self) -&gt; None: ...
+    @abstractmethod
+    def undo(self) -&gt; None: ...
+
+class Document:
+    def __init__(self): self.text = ""
+
+class AppendText(Command):
+    def __init__(self, doc: Document, s: str):
+        self.doc, self.s = doc, s
+    def execute(self): self.doc.text += self.s
+    def undo(self):    self.doc.text = self.doc.text[:-len(self.s)]
+
+class Invoker:                          # 履歴を持つのは呼び出し役の仕事
+    def __init__(self): self.history: list[Command] = []
+    def run(self, cmd: Command):
+        cmd.execute()
+        self.history.append(cmd)
+    def undo(self):
+        if self.history:
+            self.history.pop().undo()
+
+doc, inv = Document(), Invoker()
+inv.run(AppendText(doc, "Hello"))
+inv.run(AppendText(doc, ", world"))
+print(doc.text)   # Hello, world
+inv.undo()
+print(doc.text)   # Hello</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>command.cpp</span></div><pre><code>#include &lt;memory&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+#include &lt;iostream&gt;
+
+struct Command {
+    virtual ~Command() = default;
+    virtual void execute() = 0;
+    virtual void undo() = 0;
+};
+
+struct Document { std::string text; };
+
+class AppendText : public Command {
+public:
+    AppendText(Document&amp; doc, std::string s) : doc_(doc), s_(std::move(s)) {}
+    void execute() override { doc_.text += s_; }
+    void undo()    override { doc_.text.erase(doc_.text.size() - s_.size()); }
+private:
+    Document&amp; doc_;
+    std::string s_;
+};
+
+class Invoker {                         // 履歴を持つのは呼び出し役の仕事
+public:
+    void run(std::unique_ptr&lt;Command&gt; c) {
+        c-&gt;execute();
+        history_.push_back(std::move(c));
+    }
+    void undo() {
+        if (history_.empty()) return;
+        history_.back()-&gt;undo();
+        history_.pop_back();
+    }
+private:
+    std::vector&lt;std::unique_ptr&lt;Command&gt;&gt; history_;
+};
+
+int main() {
+    Document doc; Invoker inv;
+    inv.run(std::make_unique&lt;AppendText&gt;(doc, "Hello"));
+    inv.run(std::make_unique&lt;AppendText&gt;(doc, ", world"));
+    std::cout &lt;&lt; doc.text &lt;&lt; "\n";      // Hello, world
+    inv.undo();
+    std::cout &lt;&lt; doc.text &lt;&lt; "\n";      // Hello
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>undo は「逆操作」ではなく「元の状態」で持つほうが安全な場合があります。逆操作が数学的に厳密でない処理（丸め、切り詰め）では、Memento と組み合わせてください。</p>
+    </article>
+
+    <article class="pattern c-behav" id="interpreter">
+      <div class="p-head">
+        <span class="num">Behavioral / 15</span>
+        <h3>Interpreter<span class="ja">インタプリタ</span></h3>
+      </div>
+      <p class="intent">単純な言語の文法を型で表し、構文木を辿って評価する。</p>
+      <div class="prose">
+        <p>
+          23個の中でいちばん出番が限られ、いちばん過小評価されているパターンでもあります。
+          設定ファイルの条件式、検索クエリ、権限ルールなど「小さな言語」を扱う場面では、
+          文字列を毎回パースして分岐するより、木を組んで評価するほうがずっと素直になります。
+        </p>
+        <ul class="when">
+          <li>文法が単純で安定している（複雑ならパーサジェネレータを使うべき）</li>
+          <li>式を組み立て・保存・再利用したい</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>interpreter.py</span></div><pre><code>from abc import ABC, abstractmethod
+
+class Expr(ABC):
+    @abstractmethod
+    def eval(self, ctx: dict) -&gt; bool: ...
+
+class Var(Expr):                       # 終端記号
+    def __init__(self, name): self.name = name
+    def eval(self, ctx): return bool(ctx.get(self.name))
+
+class And(Expr):                       # 非終端記号
+    def __init__(self, l: Expr, r: Expr): self.l, self.r = l, r
+    def eval(self, ctx): return self.l.eval(ctx) and self.r.eval(ctx)
+
+class Or(Expr):
+    def __init__(self, l: Expr, r: Expr): self.l, self.r = l, r
+    def eval(self, ctx): return self.l.eval(ctx) or self.r.eval(ctx)
+
+class Not(Expr):
+    def __init__(self, e: Expr): self.e = e
+    def eval(self, ctx): return not self.e.eval(ctx)
+
+# (admin or owner) and not suspended
+rule = And(Or(Var("admin"), Var("owner")), Not(Var("suspended")))
+
+print(rule.eval({"owner": True}))                     # True
+print(rule.eval({"owner": True, "suspended": True}))  # False</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>interpreter.cpp</span></div><pre><code>#include &lt;map&gt;
+#include &lt;memory&gt;
+#include &lt;string&gt;
+#include &lt;iostream&gt;
+
+using Context = std::map&lt;std::string, bool&gt;;
+
+struct Expr {
+    virtual ~Expr() = default;
+    virtual bool eval(const Context&amp;) const = 0;
+};
+using ExprPtr = std::unique_ptr&lt;Expr&gt;;
+
+class Var : public Expr {                       // 終端記号
+public:
+    explicit Var(std::string n) : n_(std::move(n)) {}
+    bool eval(const Context&amp; c) const override {
+        auto it = c.find(n_);
+        return it != c.end() &amp;&amp; it-&gt;second;
+    }
+private:
+    std::string n_;
+};
+
+class And : public Expr {                       // 非終端記号
+public:
+    And(ExprPtr l, ExprPtr r) : l_(std::move(l)), r_(std::move(r)) {}
+    bool eval(const Context&amp; c) const override { return l_-&gt;eval(c) &amp;&amp; r_-&gt;eval(c); }
+private:
+    ExprPtr l_, r_;
+};
+
+class Or : public Expr {
+public:
+    Or(ExprPtr l, ExprPtr r) : l_(std::move(l)), r_(std::move(r)) {}
+    bool eval(const Context&amp; c) const override { return l_-&gt;eval(c) || r_-&gt;eval(c); }
+private:
+    ExprPtr l_, r_;
+};
+
+class Not : public Expr {
+public:
+    explicit Not(ExprPtr e) : e_(std::move(e)) {}
+    bool eval(const Context&amp; c) const override { return !e_-&gt;eval(c); }
+private:
+    ExprPtr e_;
+};
+
+int main() {
+    // (admin or owner) and not suspended
+    ExprPtr rule = std::make_unique&lt;And&gt;(
+        std::make_unique&lt;Or&gt;(std::make_unique&lt;Var&gt;("admin"), std::make_unique&lt;Var&gt;("owner")),
+        std::make_unique&lt;Not&gt;(std::make_unique&lt;Var&gt;("suspended")));
+
+    std::cout &lt;&lt; rule-&gt;eval({{"owner", true}}) &lt;&lt; "\n";                    // 1
+    std::cout &lt;&lt; rule-&gt;eval({{"owner", true}, {"suspended", true}}) &lt;&lt; "\n"; // 0
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>文法が育つとクラス数が線形に増え、やがて手書きでは保てなくなります。「小さな言語」であり続ける保証がないなら、最初から既存のパーサに載せてください。</p>
+    </article>
+
+    <article class="pattern c-behav" id="iterator">
+      <div class="p-head">
+        <span class="num">Behavioral / 16</span>
+        <h3>Iterator<span class="ja">イテレータ</span></h3>
+      </div>
+      <p class="intent">内部構造を晒さずに、要素へ順にアクセスする方法を提供する。</p>
+      <div class="prose">
+        <p>
+          今では大半の言語に組み込まれている（Python の <code>__iter__</code>、C++ の range-based for）ため、
+          自分で書くのは独自コンテナを作るときだけです。それでも概念は重要で、
+          「走査の方法」を「保持の構造」から切り離せる、というのが本質です。
+        </p>
+        <ul class="when">
+          <li>独自のコンテナに、言語標準の反復構文を使わせたい</li>
+          <li>同じ構造に複数の走査順（前順・後順・フィルタ付き）を用意したい</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>iterator.py</span></div><pre><code>class BinaryTree:
+    def __init__(self, value, left=None, right=None):
+        self.value, self.left, self.right = value, left, right
+
+    def __iter__(self):                 # 中間順。ジェネレータで書ける
+        if self.left:  yield from self.left
+        yield self.value
+        if self.right: yield from self.right
+
+    def preorder(self):                 # 同じ構造に別の走査順を足せる
+        yield self.value
+        if self.left:  yield from self.left.preorder()
+        if self.right: yield from self.right.preorder()
+
+tree = BinaryTree(5, BinaryTree(3, BinaryTree(1)), BinaryTree(8))
+
+print(list(tree))              # [1, 3, 5, 8]
+print(list(tree.preorder()))   # [5, 3, 1, 8]
+print(max(tree))               # 8 ─ 標準の関数がそのまま使える</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>iterator.cpp</span></div><pre><code>#include &lt;cstddef&gt;
+#include &lt;vector&gt;
+#include &lt;iostream&gt;
+
+template &lt;typename T&gt;
+class RingBuffer {                       // 独自コンテナ
+public:
+    explicit RingBuffer(std::size_t cap) : data_(cap) {}
+    void push(T v) { data_[head_] = std::move(v); head_ = (head_ + 1) % data_.size(); ++n_; }
+
+    class iterator {                     // 最小限の前方イテレータ
+    public:
+        iterator(const RingBuffer* rb, std::size_t i) : rb_(rb), i_(i) {}
+        const T&amp; operator*() const { return rb_-&gt;at(i_); }
+        iterator&amp; operator++() { ++i_; return *this; }
+        bool operator!=(const iterator&amp; o) const { return i_ != o.i_; }
+    private:
+        const RingBuffer* rb_;
+        std::size_t i_;
+    };
+
+    iterator begin() const { return {this, 0}; }
+    iterator end()   const { return {this, size()}; }
+
+    std::size_t size() const { return n_ &lt; data_.size() ? n_ : data_.size(); }
+    const T&amp; at(std::size_t i) const {
+        std::size_t start = n_ &lt; data_.size() ? 0 : head_;
+        return data_[(start + i) % data_.size()];
+    }
+private:
+    std::vector&lt;T&gt; data_;
+    std::size_t head_ = 0, n_ = 0;
+};
+
+int main() {
+    RingBuffer&lt;int&gt; rb(3);
+    for (int i = 1; i &lt;= 5; ++i) rb.push(i);
+    for (int v : rb) std::cout &lt;&lt; v &lt;&lt; " ";   // 3 4 5 ─ 内部構造を知らずに回せる
+    std::cout &lt;&lt; "\n";
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>走査中にコンテナを変更するとイテレータが無効になります。C++ では未定義動作、Python では例外か静かな飛ばし読み。無効化の条件はドキュメントに明記すべき仕様です。</p>
+    </article>
+
+    <article class="pattern c-behav" id="mediator">
+      <div class="p-head">
+        <span class="num">Behavioral / 17</span>
+        <h3>Mediator<span class="ja">メディエータ</span></h3>
+      </div>
+      <p class="intent">オブジェクト同士の直接参照をやめ、仲介役を経由してやり取りさせる。</p>
+      <div class="prose">
+        <p>
+          n 個の部品が互いを知っていると関係は n² に近づきます。仲介役を一つ置けば n 本になる。
+          その代わり、仲介役に関係の複雑さが集中します。トレードオフを移動させるパターンだと理解してください。
+        </p>
+        <ul class="when">
+          <li>部品同士が密に参照し合い、単体で再利用できなくなっている</li>
+          <li>関係のルール（Aを変えたらBを無効化する等）を一箇所で見たい</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>mediator.py</span></div><pre><code>class Dialog:                          # 仲介役。関係のルールはここだけにある
+    def __init__(self):
+        self.login = TextBox(self, "login")
+        self.password = TextBox(self, "password")
+        self.submit = Button(self, "submit")
+        self.submit.enabled = False
+
+    def changed(self, sender):
+        if sender in (self.login, self.password):
+            self.submit.enabled = bool(self.login.text and self.password.text)
+            print(f"submit.enabled = {self.submit.enabled}")
+
+class Widget:
+    def __init__(self, dialog: Dialog, name: str):
+        self.dialog, self.name = dialog, name
+
+class TextBox(Widget):
+    text = ""
+    def type_in(self, s):
+        self.text = s
+        self.dialog.changed(self)      # 相手ではなく仲介役に伝える
+
+class Button(Widget):
+    enabled = True
+
+d = Dialog()
+d.login.type_in("yu")          # submit.enabled = False
+d.password.type_in("secret")   # submit.enabled = True</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>mediator.cpp</span></div><pre><code>#include &lt;string&gt;
+#include &lt;iostream&gt;
+
+class Widget;
+
+struct Mediator {                       // 仲介役のインタフェース
+    virtual ~Mediator() = default;
+    virtual void changed(Widget* sender) = 0;
+};
+
+class Widget {
+public:
+    Widget(Mediator* m, std::string name) : mediator_(m), name_(std::move(name)) {}
+    virtual ~Widget() = default;
+protected:
+    Mediator* mediator_;                // 他の部品ではなく仲介役だけを知る
+    std::string name_;
+};
+
+class TextBox : public Widget {
+public:
+    using Widget::Widget;
+    void typeIn(std::string s) { text = std::move(s); mediator_-&gt;changed(this); }
+    std::string text;
+};
+
+class Button : public Widget {
+public:
+    using Widget::Widget;
+    bool enabled = true;
+};
+
+class Dialog : public Mediator {        // 関係のルールはここだけにある
+public:
+    Dialog() : login(this, "login"), password(this, "password"), submit(this, "submit") {
+        submit.enabled = false;
+    }
+    void changed(Widget* sender) override {
+        if (sender == &amp;login || sender == &amp;password) {
+            submit.enabled = !login.text.empty() &amp;&amp; !password.text.empty();
+            std::cout &lt;&lt; "submit.enabled = " &lt;&lt; submit.enabled &lt;&lt; "\n";
+        }
+    }
+    TextBox login, password;
+    Button  submit;
+};
+
+int main() {
+    Dialog d;
+    d.login.typeIn("yu");         // 0
+    d.password.typeIn("secret");  // 1
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>仲介役が肥大化して神クラスになるのが典型的な失敗です。関係が一種類に閉じない規模になったら、Mediator ではなくイベントバスやメッセージ駆動を検討してください。</p>
+    </article>
+
+    <article class="pattern c-behav" id="memento">
+      <div class="p-head">
+        <span class="num">Behavioral / 18</span>
+        <h3>Memento<span class="ja">メメント</span></h3>
+      </div>
+      <p class="intent">カプセル化を壊さずに内部状態を保存し、あとで復元する。</p>
+      <div class="prose">
+        <p>
+          肝は「保存した中身を、保管者に読ませない」ことです。
+          スナップショットは不透明な箱として持ち回り、開けられるのは元のオブジェクトだけ。
+          これを守らないと、単に内部状態を公開しただけになります。
+        </p>
+        <ul class="when">
+          <li>取り消し・チェックポイント・トランザクション的なロールバックが要る</li>
+          <li>状態が複雑で、逆操作を定義するより丸ごと保存するほうが確実</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>memento.py</span></div><pre><code>class Editor:
+    def __init__(self):
+        self._text, self._cursor = "", 0
+
+    class _Memento:                       # 中身は Editor しか触れない
+        def __init__(self, state): self._state = state
+
+    def save(self) -&gt; "_Memento":
+        return Editor._Memento((self._text, self._cursor))
+
+    def restore(self, m: "_Memento"):
+        self._text, self._cursor = m._state
+
+    def write(self, s):
+        self._text += s
+        self._cursor = len(self._text)
+
+    def __str__(self): return f"{self._text!r} cursor={self._cursor}"
+
+editor = Editor()
+editor.write("Hello")
+snapshot = editor.save()          # 保管者はこれを不透明な値として持つだけ
+
+editor.write(", world")
+print(editor)                     # 'Hello, world' cursor=12
+editor.restore(snapshot)
+print(editor)                     # 'Hello' cursor=5</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>memento.cpp</span></div><pre><code>#include &lt;string&gt;
+#include &lt;iostream&gt;
+
+class Editor {
+public:
+    class Memento {                       // 中身は Editor しか触れない
+        friend class Editor;
+        Memento(std::string t, size_t c) : text_(std::move(t)), cursor_(c) {}
+        std::string text_;
+        size_t cursor_;
+    };
+
+    Memento save() const { return Memento(text_, cursor_); }
+    void restore(const Memento&amp; m) { text_ = m.text_; cursor_ = m.cursor_; }
+
+    void write(const std::string&amp; s) { text_ += s; cursor_ = text_.size(); }
+    void print() const { std::cout &lt;&lt; text_ &lt;&lt; " cursor=" &lt;&lt; cursor_ &lt;&lt; "\n"; }
+private:
+    std::string text_;
+    size_t cursor_ = 0;
+};
+
+int main() {
+    Editor e;
+    e.write("Hello");
+    auto snapshot = e.save();      // 保管者は中身を読めない
+
+    e.write(", world");
+    e.print();                     // Hello, world cursor=12
+    e.restore(snapshot);
+    e.print();                     // Hello cursor=5
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>状態が大きいと、スナップショット一つごとにメモリを丸ごと食います。履歴の上限、差分保存、あるいは Command の逆操作との併用を最初に決めておくこと。</p>
+    </article>
+
+    <article class="pattern c-behav" id="observer">
+      <div class="p-head">
+        <span class="num">Behavioral / 19</span>
+        <h3>Observer<span class="ja">オブザーバ</span></h3>
+      </div>
+      <p class="intent">状態の変化を、関心を持つ複数のオブジェクトへ自動的に通知する。</p>
+      <div class="prose">
+        <p>
+          通知する側は、誰が聞いているかを知りません。GUI のイベント、モデルとビューの同期、
+          pub/sub の原型です。現代のリアクティブプログラミングはすべてこの延長線上にあります。
+        </p>
+        <ul class="when">
+          <li>一つの変化に対して、増減しうる複数の反応がある</li>
+          <li>通知元が受け手の型に依存したくない</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>observer.py</span></div><pre><code>from typing import Callable
+
+class Stock:
+    def __init__(self, symbol: str, price: float):
+        self.symbol, self._price = symbol, price
+        self._observers: list[Callable[[str, float], None]] = []
+
+    def subscribe(self, fn):
+        self._observers.append(fn)
+        return lambda: self._observers.remove(fn)   # 解除手段を返すのが親切
+
+    @property
+    def price(self): return self._price
+
+    @price.setter
+    def price(self, value):
+        if value == self._price:      # 変化がないときは通知しない
+            return
+        self._price = value
+        for fn in list(self._observers):
+            fn(self.symbol, value)
+
+def log(symbol, price):   print(f"  log: {symbol} = {price}")
+def alert(symbol, price):
+    if price &gt; 200: print(f"  alert: {symbol} が 200 を超えた")
+
+s = Stock("ACME", 180.0)
+unsubscribe = s.subscribe(log)
+s.subscribe(alert)
+
+s.price = 210.0     # log と alert の両方が走る
+unsubscribe()
+s.price = 190.0     # log は解除済み</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>observer.cpp</span></div><pre><code>#include &lt;functional&gt;
+#include &lt;map&gt;
+#include &lt;string&gt;
+#include &lt;iostream&gt;
+
+class Stock {
+public:
+    using Observer = std::function&lt;void(const std::string&amp;, double)&gt;;
+
+    Stock(std::string symbol, double price)
+        : symbol_(std::move(symbol)), price_(price) {}
+
+    int subscribe(Observer o) {
+        observers_[++nextId_] = std::move(o);
+        return nextId_;                       // 解除用のトークンを返す
+    }
+    void unsubscribe(int id) { observers_.erase(id); }
+
+    void setPrice(double v) {
+        if (v == price_) return;              // 変化がないときは通知しない
+        price_ = v;
+        for (auto&amp; [id, obs] : observers_) obs(symbol_, price_);
+    }
+private:
+    std::string symbol_;
+    double price_;
+    std::map&lt;int, Observer&gt; observers_;
+    int nextId_ = 0;
+};
+
+int main() {
+    Stock s("ACME", 180.0);
+    int logId = s.subscribe([](const std::string&amp; sym, double p) {
+        std::cout &lt;&lt; "  log: " &lt;&lt; sym &lt;&lt; " = " &lt;&lt; p &lt;&lt; "\n";
+    });
+    s.subscribe([](const std::string&amp; sym, double p) {
+        if (p &gt; 200) std::cout &lt;&lt; "  alert: " &lt;&lt; sym &lt;&lt; " が 200 を超えた\n";
+    });
+
+    s.setPrice(210.0);
+    s.unsubscribe(logId);
+    s.setPrice(190.0);
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>解除を忘れたオブザーバは、そのまま参照を握り続けてリークになります。通知中に購読リストが変更されるケース、通知が連鎖して無限ループになるケースも定番の事故です。</p>
+    </article>
+
+    <article class="pattern c-behav" id="state">
+      <div class="p-head">
+        <span class="num">Behavioral / 20</span>
+        <h3>State<span class="ja">ステート</span></h3>
+      </div>
+      <p class="intent">状態ごとの振る舞いを別クラスに分け、状態が変わればオブジェクトを差し替える。</p>
+      <div class="prose">
+        <p>
+          「状態を表す列挙値」と「その値による分岐」があらゆるメソッドに散らばっている、という症状の治療法です。
+          Strategy とコードの形は同じですが、Strategy は外から差し替えるのに対し、
+          State は<b>自分で次の状態へ遷移する</b>点が違います。
+        </p>
+        <ul class="when">
+          <li>状態が3つ以上あり、遷移規則が複雑</li>
+          <li>同じ <code>if state ==</code> の分岐が複数のメソッドに繰り返し現れる</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>state.py</span></div><pre><code>from abc import ABC, abstractmethod
+
+class State(ABC):
+    @abstractmethod
+    def insert_coin(self, m: "Machine"): ...
+    @abstractmethod
+    def push(self, m: "Machine"): ...
+
+class Locked(State):
+    def insert_coin(self, m):
+        print("  カチッ")
+        m.state = Unlocked()          # 次の状態は状態自身が決める
+    def push(self, m):
+        print("  回らない")
+
+class Unlocked(State):
+    def insert_coin(self, m):
+        print("  投入済み")
+    def push(self, m):
+        print("  通過")
+        m.state = Locked()
+
+class Machine:
+    def __init__(self): self.state: State = Locked()
+    def insert_coin(self): self.state.insert_coin(self)
+    def push(self):        self.state.push(self)
+
+m = Machine()
+m.push()         # 回らない
+m.insert_coin()  # カチッ
+m.push()         # 通過
+m.push()         # 回らない</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>state.cpp</span></div><pre><code>#include &lt;memory&gt;
+#include &lt;iostream&gt;
+
+class Machine;
+
+struct State {
+    virtual ~State() = default;
+    virtual void insertCoin(Machine&amp;) = 0;
+    virtual void push(Machine&amp;) = 0;
+};
+
+class Machine {
+public:
+    Machine();
+    void insertCoin() { state_-&gt;insertCoin(*this); }
+    void push()       { state_-&gt;push(*this); }
+    void setState(std::unique_ptr&lt;State&gt; s) { state_ = std::move(s); }
+private:
+    std::unique_ptr&lt;State&gt; state_;
+};
+
+struct Unlocked;
+
+struct Locked : State {
+    void insertCoin(Machine&amp; m) override;
+    void push(Machine&amp;) override { std::cout &lt;&lt; "  回らない\n"; }
+};
+
+struct Unlocked : State {
+    void insertCoin(Machine&amp;) override { std::cout &lt;&lt; "  投入済み\n"; }
+    void push(Machine&amp; m) override {
+        std::cout &lt;&lt; "  通過\n";
+        m.setState(std::make_unique&lt;Locked&gt;());
+    }
+};
+
+void Locked::insertCoin(Machine&amp; m) {
+    std::cout &lt;&lt; "  カチッ\n";
+    m.setState(std::make_unique&lt;Unlocked&gt;());   // 次の状態は状態自身が決める
+}
+
+Machine::Machine() : state_(std::make_unique&lt;Locked&gt;()) {}
+
+int main() {
+    Machine m;
+    m.push(); m.insertCoin(); m.push(); m.push();
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>状態オブジェクトが自分を差し替える構造は、遷移中の <code>this</code> の寿命に注意が要ります。C++ では差し替え後に自分のメンバへ触らないこと（上の例では <code>setState</code> の後に何もしていません）。</p>
+    </article>
+
+    <article class="pattern c-behav" id="strategy">
+      <div class="p-head">
+        <span class="num">Behavioral / 21</span>
+        <h3>Strategy<span class="ja">ストラテジ</span></h3>
+      </div>
+      <p class="intent">アルゴリズムを交換可能な部品として括り出し、実行時に選べるようにする。</p>
+      <div class="prose">
+        <p>
+          いちばん使用頻度が高く、いちばん簡単なパターンです。
+          関数が第一級の言語では、インタフェースすら要りません ── 関数をそのまま渡せば Strategy です。
+          クラスにするのは、戦略が状態や設定を持つときだけで十分。
+        </p>
+        <ul class="when">
+          <li>同じ目的を果たす手段が複数あり、条件で選びたい（圧縮方式、経路探索、課金ルール）</li>
+          <li>アルゴリズムの追加時に、呼び出し側を変えたくない</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>strategy.py</span></div><pre><code>from typing import Callable, Sequence
+
+# Python では「戦略 = 関数」で十分。抽象基底クラスは要らない
+Strategy = Callable[[Sequence[dict]], list[dict]]
+
+def by_price(items):  return sorted(items, key=lambda i: i["price"])
+def by_name(items):   return sorted(items, key=lambda i: i["name"])
+def by_relevance(items):
+    return sorted(items, key=lambda i: -i["score"])
+
+class Catalog:
+    def __init__(self, items): self.items = items
+    def list(self, strategy: Strategy) -&gt; list[str]:
+        return [i["name"] for i in strategy(self.items)]
+
+catalog = Catalog([
+    {"name": "机", "price": 30000, "score": 0.4},
+    {"name": "椅子", "price": 12000, "score": 0.9},
+])
+
+print(catalog.list(by_price))       # ['椅子', '机']
+print(catalog.list(by_relevance))   # ['椅子', '机']
+
+# 設定を持つ戦略が要るなら、クロージャか __call__ を持つクラスにする
+def top_n(n: int) -&gt; Strategy:
+    return lambda items: by_relevance(items)[:n]</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>strategy.cpp</span></div><pre><code>#include &lt;algorithm&gt;
+#include &lt;functional&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+#include &lt;iostream&gt;
+
+struct Item { std::string name; int price; double score; };
+
+// std::function を使えば、ラムダも関数ポインタも関数オブジェクトも同じ型で受けられる
+using Strategy = std::function&lt;void(std::vector&lt;Item&gt;&amp;)&gt;;
+
+const Strategy byPrice = [](std::vector&lt;Item&gt;&amp; v) {
+    std::sort(v.begin(), v.end(), [](const Item&amp; a, const Item&amp; b) { return a.price &lt; b.price; });
+};
+const Strategy byRelevance = [](std::vector&lt;Item&gt;&amp; v) {
+    std::sort(v.begin(), v.end(), [](const Item&amp; a, const Item&amp; b) { return a.score &gt; b.score; });
+};
+
+class Catalog {
+public:
+    explicit Catalog(std::vector&lt;Item&gt; items) : items_(std::move(items)) {}
+    std::vector&lt;std::string&gt; list(const Strategy&amp; s) const {
+        auto copy = items_;
+        s(copy);
+        std::vector&lt;std::string&gt; out;
+        for (const auto&amp; i : copy) out.push_back(i.name);
+        return out;
+    }
+private:
+    std::vector&lt;Item&gt; items_;
+};
+
+int main() {
+    Catalog c({{"机", 30000, 0.4}, {"椅子", 12000, 0.9}});
+    for (const auto&amp; n : c.list(byPrice)) std::cout &lt;&lt; n &lt;&lt; " ";
+    std::cout &lt;&lt; "\n";
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>戦略が2つしかなく、今後増える見込みもないなら <code>if</code> のままで構いません。Strategy の価値は「増えたときに呼び出し側を触らずに済む」ことなので、増えないなら価値もありません。</p>
+    </article>
+
+    <article class="pattern c-behav" id="template-method">
+      <div class="p-head">
+        <span class="num">Behavioral / 22</span>
+        <h3>Template Method<span class="ja">テンプレートメソッド</span></h3>
+      </div>
+      <p class="intent">アルゴリズムの骨格を親クラスに固定し、一部の手順だけをサブクラスに任せる。</p>
+      <div class="prose">
+        <p>
+          Strategy が合成で差し替えるのに対し、これは継承で差し替えます。
+          流れ全体を親が握るので、サブクラスは「呼ばれる側」になる ── いわゆるハリウッドの原則
+          （こちらから呼ぶな、こちらが呼ぶ）です。
+        </p>
+        <ul class="when">
+          <li>手順が固定で、各ステップの中身だけが違う</li>
+          <li>手順の順序や不変条件を、実装者に破らせたくない</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>template_method.py</span></div><pre><code>from abc import ABC, abstractmethod
+
+class Report(ABC):
+    def generate(self) -&gt; str:          # テンプレートメソッド。ここは上書きさせない
+        rows = self.fetch()
+        rows = self.transform(rows)
+        return self.format(rows)
+
+    @abstractmethod
+    def fetch(self) -&gt; list[dict]: ...
+    @abstractmethod
+    def format(self, rows: list[dict]) -&gt; str: ...
+
+    def transform(self, rows):          # フック。上書きは任意
+        return rows
+
+class SalesCsv(Report):
+    def fetch(self):
+        return [{"month": "01", "amount": 120}, {"month": "02", "amount": 0}]
+    def transform(self, rows):
+        return [r for r in rows if r["amount"] &gt; 0]     # 必要な派生だけが上書き
+    def format(self, rows):
+        return "\n".join(f"{r['month']},{r['amount']}" for r in rows)
+
+print(SalesCsv().generate())   # 01,120</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>template_method.cpp</span></div><pre><code>#include &lt;string&gt;
+#include &lt;vector&gt;
+#include &lt;iostream&gt;
+
+struct Row { std::string month; int amount; };
+
+class Report {
+public:
+    virtual ~Report() = default;
+
+    // テンプレートメソッド。非仮想なので派生は流れを変えられない
+    std::string generate() const {
+        auto rows = fetch();
+        rows = transform(std::move(rows));
+        return format(rows);
+    }
+protected:
+    virtual std::vector&lt;Row&gt; fetch() const = 0;
+    virtual std::string format(const std::vector&lt;Row&gt;&amp;) const = 0;
+
+    virtual std::vector&lt;Row&gt; transform(std::vector&lt;Row&gt; rows) const {   // 任意のフック
+        return rows;
+    }
+};
+
+class SalesCsv : public Report {
+protected:
+    std::vector&lt;Row&gt; fetch() const override { return {{"01", 120}, {"02", 0}}; }
+
+    std::vector&lt;Row&gt; transform(std::vector&lt;Row&gt; rows) const override {
+        std::vector&lt;Row&gt; out;
+        for (auto&amp; r : rows) if (r.amount &gt; 0) out.push_back(r);
+        return out;
+    }
+    std::string format(const std::vector&lt;Row&gt;&amp; rows) const override {
+        std::string s;
+        for (const auto&amp; r : rows) s += r.month + "," + std::to_string(r.amount) + "\n";
+        return s;
+    }
+};
+
+int main() { std::cout &lt;&lt; SalesCsv().generate(); }   // 01,120</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>継承なので、実行時に差し替えられず、組み合わせも効きません。派生クラスが親の <code>protected</code> メンバに依存し始めると、親を変更できなくなります。迷ったら Strategy のほうが疎結合です。</p>
+    </article>
+
+    <article class="pattern c-behav" id="visitor">
+      <div class="p-head">
+        <span class="num">Behavioral / 23</span>
+        <h3>Visitor<span class="ja">ビジタ</span></h3>
+      </div>
+      <p class="intent">構造を変えずに、その要素に対する新しい操作を外から追加する。</p>
+      <div class="prose">
+        <p>
+          要素の型が安定していて、操作のほうが増えるときに効きます（AST に対する型検査・最適化・出力）。
+          逆に要素の型が増えると全ビジタを直すことになる ── Abstract Factory と同じ非対称です。
+          二重ディスパッチ（<code>accept</code> → <code>visit</code>）は、単一ディスパッチしかない言語で
+          「引数の型でも分岐する」ための工夫です。
+        </p>
+        <ul class="when">
+          <li>要素の種類は固定、操作は今後増える</li>
+          <li>操作をまとめて一箇所に置きたい（集計、変換、出力）</li>
+        </ul>
+      </div>
+      <div class="code py"><div class="bar"><span class="lang">Python</span><span>visitor.py</span></div><pre><code>from abc import ABC, abstractmethod
+
+class Visitor(ABC):
+    @abstractmethod
+    def visit_circle(self, c: "Circle"): ...
+    @abstractmethod
+    def visit_rect(self, r: "Rect"): ...
+
+class Shape(ABC):
+    @abstractmethod
+    def accept(self, v: Visitor): ...
+
+class Circle(Shape):
+    def __init__(self, r): self.r = r
+    def accept(self, v): return v.visit_circle(self)   # 二重ディスパッチ
+
+class Rect(Shape):
+    def __init__(self, w, h): self.w, self.h = w, h
+    def accept(self, v): return v.visit_rect(self)
+
+class AreaVisitor(Visitor):
+    def visit_circle(self, c): return 3.14159 * c.r ** 2
+    def visit_rect(self, r):   return r.w * r.h
+
+class SvgVisitor(Visitor):                 # 要素を触らずに操作だけ追加できた
+    def visit_circle(self, c): return f'&lt;circle r="{c.r}"/&gt;'
+    def visit_rect(self, r):   return f'&lt;rect width="{r.w}" height="{r.h}"/&gt;'
+
+shapes: list[Shape] = [Circle(2), Rect(3, 4)]
+print(sum(s.accept(AreaVisitor()) for s in shapes))    # 24.56636
+print([s.accept(SvgVisitor()) for s in shapes])</code></pre></div>
+      <div class="code cpp"><div class="bar"><span class="lang">C++</span><span>visitor.cpp</span></div><pre><code>#include &lt;string&gt;
+#include &lt;vector&gt;
+#include &lt;memory&gt;
+#include &lt;iostream&gt;
+
+struct Circle; struct Rect;
+
+struct Visitor {
+    virtual ~Visitor() = default;
+    virtual void visit(const Circle&amp;) = 0;
+    virtual void visit(const Rect&amp;)   = 0;
+};
+
+struct Shape {
+    virtual ~Shape() = default;
+    virtual void accept(Visitor&amp;) const = 0;
+};
+
+struct Circle : Shape {
+    double r;
+    explicit Circle(double r) : r(r) {}
+    void accept(Visitor&amp; v) const override { v.visit(*this); }   // 二重ディスパッチ
+};
+
+struct Rect : Shape {
+    double w, h;
+    Rect(double w, double h) : w(w), h(h) {}
+    void accept(Visitor&amp; v) const override { v.visit(*this); }
+};
+
+struct AreaVisitor : Visitor {
+    double total = 0;
+    void visit(const Circle&amp; c) override { total += 3.14159 * c.r * c.r; }
+    void visit(const Rect&amp; r)   override { total += r.w * r.h; }
+};
+
+int main() {
+    std::vector&lt;std::unique_ptr&lt;Shape&gt;&gt; shapes;
+    shapes.push_back(std::make_unique&lt;Circle&gt;(2));
+    shapes.push_back(std::make_unique&lt;Rect&gt;(3, 4));
+
+    AreaVisitor area;
+    for (const auto&amp; s : shapes) s-&gt;accept(area);
+    std::cout &lt;&lt; area.total &lt;&lt; "\n";     // 24.5664
+
+    // C++17 以降なら std::variant + std::visit で同じことがより簡潔に書ける
+}</code></pre></div>
+      <p class="pitfall"><b>落とし穴</b>要素クラスを一つ足すだけで、全ビジタがコンパイルエラーになります（これは早期に気づけるという意味では利点でもある）。要素が増える見込みがあるなら、素直に仮想関数を足すほうが安いです。</p>
+    </article>
+  </section>
+
+  <section class="chapter closing" id="closing">
+    <div class="prose">
+      <h2>形が似ているものの見分け方</h2>
+      <p>
+        実装だけ見ると区別がつかない組み合わせがいくつもあります。違うのは意図であり、
+        意図が違えば、変更が来たときに壊れる場所も違います。
+      </p>
+    </div>
+    <div class="scroller">
+      <table class="map">
+        <thead>
+          <tr><th>紛らわしい組</th><th>同じところ</th><th>違うところ</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Decorator / Proxy</td>
+            <td>同じインタフェースで対象を包む</td>
+            <td>Decorator は<b>機能を足す</b>（何個でも重ねる）。Proxy は<b>アクセスを制御する</b>（普通は一枚）。</td>
+          </tr>
+          <tr>
+            <td>Adapter / Facade</td>
+            <td>既存のものに別の顔をつける</td>
+            <td>Adapter は<b>合わない形を合わせる</b>（相手は一つ）。Facade は<b>複数をまとめて簡単にする</b>。</td>
+          </tr>
+          <tr>
+            <td>Strategy / State</td>
+            <td>振る舞いを別クラスに委譲する</td>
+            <td>Strategy は<b>外から</b>選ばれ、互いを知らない。State は<b>自分で</b>次の状態へ遷移する。</td>
+          </tr>
+          <tr>
+            <td>Strategy / Template Method</td>
+            <td>アルゴリズムの一部を差し替える</td>
+            <td>Strategy は<b>合成</b>で実行時に交換可能。Template Method は<b>継承</b>でコンパイル時に固定。</td>
+          </tr>
+          <tr>
+            <td>Factory Method / Abstract Factory</td>
+            <td>具象クラス名を呼び出し側から消す</td>
+            <td>前者は<b>継承先</b>に生成を任せ、作るのは一種類。後者は<b>別オブジェクト</b>に任せ、一族をまとめて作る。</td>
+          </tr>
+          <tr>
+            <td>Composite / Decorator</td>
+            <td>再帰的に同じインタフェースを持つ</td>
+            <td>Composite は<b>複数の子</b>を束ねる木。Decorator は<b>子が常に一つ</b>の鎖。</td>
+          </tr>
+          <tr>
+            <td>Mediator / Observer</td>
+            <td>直接参照を減らして疎結合にする</td>
+            <td>Mediator は<b>関係のルールを一箇所に集める</b>。Observer は<b>通知元が受け手を知らない</b>。</td>
+          </tr>
+          <tr>
+            <td>Command / Memento</td>
+            <td>取り消し機能の実現に使われる</td>
+            <td>Command は<b>操作</b>を保存して逆操作で戻す。Memento は<b>状態</b>そのものを保存して丸ごと戻す。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="prose" style="margin-top:3rem">
+      <h2>言語が追いついて、薄くなったパターン</h2>
+      <p>
+        GoF が書かれた1994年の C++ には、ラムダも <code>std::function</code> も <code>variant</code> もありませんでした。
+        当時クラス階層でしか書けなかったものの一部は、いまや言語機能そのものです。
+        パターンの名前は「意図の説明」として残りますが、実装まで律儀に再現する必要はありません。
+      </p>
+      <ul class="when">
+        <li><b>Strategy / Command</b> ── 関数が第一級なら、ラムダや <code>std::function</code> を渡すだけで済む。クラスにするのは状態を持つときだけ。</li>
+        <li><b>Iterator</b> ── Python のジェネレータ、C++ の range-based for と <code>&lt;ranges&gt;</code>。自分で書くのは独自コンテナのときだけ。</li>
+        <li><b>Singleton</b> ── Python ならモジュールそのものが単一インスタンス。C++ なら関数ローカル <code>static</code>。</li>
+        <li><b>Visitor</b> ── C++17 の <code>std::variant</code> + <code>std::visit</code>、Python 3.10 の構造的パターンマッチが、二重ディスパッチの手続きを肩代わりする。</li>
+        <li><b>Prototype</b> ── <code>copy.deepcopy</code> やコピーコンストラクタで足りることが多い。</li>
+      </ul>
+      <p class="note">
+        逆に、言語機能では代替されていないものもあります。Composite、Observer、State、Mediator、Bridge
+        ── これらは構造そのものの設計判断なので、いまでも自分で組む必要があります。
+      </p>
+
+      <h2 style="margin-top:3rem">使う前に三つ確かめる</h2>
+      <p>
+        パターンはコストです。間接参照が増え、クラスが増え、追う手数が増える。
+        その対価として「変更のしやすさ」を買っているので、支払う前に確認すべきことがあります。
+      </p>
+      <ul class="when">
+        <li><b>何が変わるのか。</b> 具体的な変更を一つ挙げられないなら、まだ早い。「将来増えるかもしれない」は理由になりません。</li>
+        <li><b>変わったとき、いま何箇所直すのか。</b> 一箇所なら、そのまま直せばいい。</li>
+        <li><b>導入後、読む人は理解しやすくなるか。</b> 抽象化は読み手への請求書です。支払う人が誰かを考えてください。</li>
+      </ul>
+      <p>
+        パターンを知る価値は、適用することより<b>名前で会話できること</b>にあります。
+        「ここは Strategy にしよう」の一言で設計の意図が伝わるなら、それだけでこの23個を覚えた元は取れています。
+      </p>
+    </div>
+  </section>
+</main>
+</div>
+
+<script>
+(function () {
+  // ---- 言語トグル ------------------------------------------------
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.seg button'));
+  function setLang(lang) {
+    document.body.setAttribute('data-lang', lang);
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.set === lang));
+    });
+    try { localStorage.setItem('gof-lang', lang); } catch (e) { /* 保存できなくても動く */ }
+  }
+  var saved = null;
+  try { saved = localStorage.getItem('gof-lang'); } catch (e) { saved = null; }
+  setLang(saved === 'cpp' ? 'cpp' : 'py');
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { setLang(b.dataset.set); });
+  });
+
+  // ---- ごく軽い構文着色 -------------------------------------------
+  var KEYWORDS = ['abstract','and','as','assert','async','auto','bool','break','case','catch',
+    'char','class','const','constexpr','continue','def','default','delete','delete;','do','double',
+    'elif','else','enum','explicit','export','extern','False','final','float','for','friend','from',
+    'global','if','import','in','inline','int','is','lambda','mutable','namespace','new','noexcept',
+    'None','nonlocal','not','nullptr','operator','or','override','pass','private','protected',
+    'public','raise','return','self','signed','size_t','sizeof','static','struct','switch',
+    'template','this','throw','True','try','typedef','typename','union','unsigned','using',
+    'virtual','void','while','with','yield'];
+  var KW = Object.create(null);
+  KEYWORDS.forEach(function (k) { KW[k] = true; });
+
+  var RE = /(#[^\n]*|\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(0x[0-9a-fA-F]+|\d+(?:\.\d+)?)\b|([A-Za-z_][A-Za-z0-9_]*)/g;
+
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlight(raw) {
+    var out = '', last = 0, m;
+    RE.lastIndex = 0;
+    while ((m = RE.exec(raw)) !== null) {
+      out += esc(raw.slice(last, m.index));
+      if (m[1])       out += '<span class="tok-com">' + esc(m[1]) + '</span>';
+      else if (m[2])  out += '<span class="tok-str">' + esc(m[2]) + '</span>';
+      else if (m[3])  out += '<span class="tok-num">' + esc(m[3]) + '</span>';
+      else if (m[4]) {
+        if (KW[m[4]]) out += '<span class="tok-kw">' + esc(m[4]) + '</span>';
+        else if (raw.charAt(RE.lastIndex) === '(') out += '<span class="tok-fn">' + esc(m[4]) + '</span>';
+        else out += esc(m[4]);
+      }
+      last = RE.lastIndex;
+    }
+    return out + esc(raw.slice(last));
+  }
+
+  document.querySelectorAll('.code pre code').forEach(function (el) {
+    el.innerHTML = highlight(el.textContent);
+  });
+
+  // ---- 目次の現在地表示 -------------------------------------------
+  var links = {};
+  document.querySelectorAll('.toc a').forEach(function (a) {
+    links[a.getAttribute('href').slice(1)] = a;
+  });
+  var visible = new Set();
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) visible.add(e.target.id); else visible.delete(e.target.id);
+      });
+      var ids = Object.keys(links);
+      var current = ids.filter(function (id) { return visible.has(id); })[0];
+      ids.forEach(function (id) { links[id].classList.toggle('on', id === current); });
+    }, { rootMargin: '-10% 0px -70% 0px' });
+    document.querySelectorAll('article.pattern').forEach(function (el) { io.observe(el); });
+  }
+})();
+</script>
+</body>
+</html>
