@@ -10,6 +10,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
+/* スタンドアロン用の最小リセット */
+h1,h2,h3,h4,h5,h6,p,figure,blockquote,dl,dd{margin:0}
+ul,ol{margin:0;padding:0}
+
 :root{
   --ground:#EFF1F0; --surface:#FFFFFF; --sunk:#E4E8E6;
   --ink:#16191B; --ink-2:#39413F; --muted:#5E666A; --rule:#D3D9D7;
@@ -82,7 +86,7 @@ nav.toc{padding-top:3rem}
 }
 .toc h4{font-family:"IBM Plex Mono",monospace;font-size:.68rem;font-weight:600;
   letter-spacing:.2em;text-transform:uppercase;color:var(--cat,var(--muted));margin:1.6rem 0 .5rem}
-.toc h4:first-child{margin-top:0}
+.toc > div:first-child h4{margin-top:0}
 .toc ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.1rem .8rem}
 @media(min-width:1000px){.toc ol{display:block}}
 .toc a{display:block;text-decoration:none;color:var(--muted);font-size:.84rem;line-height:1.7;
@@ -120,7 +124,7 @@ section.chapter > .prose{margin-bottom:2.5rem}
 .p-head h3 .ja{font-size:.72em;font-weight:600;color:var(--muted);margin-left:.7em;letter-spacing:.06em}
 .intent{margin:0;font-size:1.02rem;color:var(--ink);max-width:38em;
   border-left:3px solid var(--cat);padding-left:1rem}
-.pattern .prose{max-width:38em}
+.pattern .prose{max-width:38em;margin-top:1.3rem}
 .when{margin:0 0 1.4rem;padding:0;list-style:none;display:grid;gap:.45rem;max-width:38em}
 .when li{position:relative;padding-left:1.35rem;font-size:.95rem;color:var(--ink-2)}
 .when li::before{content:"";position:absolute;left:0;top:.85em;width:.7rem;height:1px;background:var(--cat)}
@@ -137,6 +141,7 @@ section.chapter > .prose{margin-bottom:2.5rem}
   font-family:"IBM Plex Mono",monospace;font-size:.68rem;letter-spacing:.16em;
   text-transform:uppercase;color:#7E8B8E}
 .code > .bar .lang{color:var(--cat)}
+.code > .bar span:last-child{text-transform:none;letter-spacing:.08em}
 .code pre{margin:0;overflow-x:auto;padding:1.05rem 1.1rem;font-size:.815rem;line-height:1.75;
   color:var(--code-fg);tab-size:4}
 .tok-kw{color:var(--c-kw)} .tok-str{color:var(--c-str)} .tok-com{color:var(--c-com);font-style:italic}
@@ -2469,32 +2474,44 @@ int main() {
   var KW = Object.create(null);
   KEYWORDS.forEach(function (k) { KW[k] = true; });
 
-  var RE = /(#[^\n]*|\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(0x[0-9a-fA-F]+|\d+(?:\.\d+)?)\b|([A-Za-z_][A-Za-z0-9_]*)/g;
+  // 1=コメント 2=プリプロセッサ 3=文字列 4=数値 5=識別子。
+  // Python の # と C++ の // を取り違えないよう、言語ごとに別の正規表現を使う。
+  var STR = '("(?:\\\\.|[^"\\\\\\n])*"|\'(?:\\\\.|[^\'\\\\\\n])*\')';
+  var NUM = '\\b(0x[0-9a-fA-F]+|\\d+(?:\\.\\d+)?)\\b';
+  var IDENT = '([A-Za-z_][A-Za-z0-9_]*)';
+  var RE = {
+    py:  new RegExp('(#[^\\n]*)|((?!))|' + STR + '|' + NUM + '|' + IDENT, 'g'),
+    cpp: new RegExp('(//[^\\n]*)|(#[ \\t]*[a-z]+)|' + STR + '|' + NUM + '|' + IDENT, 'g')
+  };
 
   function esc(s) {
     return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  function highlight(raw) {
+  function highlight(raw, lang) {
+    var re = RE[lang] || RE.py;
     var out = '', last = 0, m;
-    RE.lastIndex = 0;
-    while ((m = RE.exec(raw)) !== null) {
+    re.lastIndex = 0;
+    while ((m = re.exec(raw)) !== null) {
       out += esc(raw.slice(last, m.index));
       if (m[1])       out += '<span class="tok-com">' + esc(m[1]) + '</span>';
-      else if (m[2])  out += '<span class="tok-str">' + esc(m[2]) + '</span>';
-      else if (m[3])  out += '<span class="tok-num">' + esc(m[3]) + '</span>';
-      else if (m[4]) {
-        if (KW[m[4]]) out += '<span class="tok-kw">' + esc(m[4]) + '</span>';
-        else if (raw.charAt(RE.lastIndex) === '(') out += '<span class="tok-fn">' + esc(m[4]) + '</span>';
-        else out += esc(m[4]);
+      else if (m[2])  out += '<span class="tok-kw">' + esc(m[2]) + '</span>';
+      else if (m[3])  out += '<span class="tok-str">' + esc(m[3]) + '</span>';
+      else if (m[4])  out += '<span class="tok-num">' + esc(m[4]) + '</span>';
+      else if (m[5]) {
+        if (KW[m[5]]) out += '<span class="tok-kw">' + esc(m[5]) + '</span>';
+        else if (raw.charAt(re.lastIndex) === '(') out += '<span class="tok-fn">' + esc(m[5]) + '</span>';
+        else out += esc(m[5]);
       }
-      last = RE.lastIndex;
+      last = re.lastIndex;
     }
     return out + esc(raw.slice(last));
   }
 
-  document.querySelectorAll('.code pre code').forEach(function (el) {
-    el.innerHTML = highlight(el.textContent);
+  document.querySelectorAll('.code').forEach(function (box) {
+    var lang = box.classList.contains('cpp') ? 'cpp' : 'py';
+    var el = box.querySelector('pre code');
+    if (el) el.innerHTML = highlight(el.textContent, lang);
   });
 
   // ---- 目次の現在地表示 -------------------------------------------
